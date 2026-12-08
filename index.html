@@ -2942,6 +2942,7 @@ async function mbGenerate(){const ta=$('#mbprompt'),text=ta.value.trim();if(!tex
     const is=mbAllIssues(m);toast(is.length?`Modelo creado con ${m.steps.length} pasos. Faltan ${is.length} dato(s): revisa los nodos con ⚠`:`Modelo creado: ${m.steps.length} pasos. Revísalo y pulsa Ejecutar`,is.length?'err':'ok');
   }catch(e){toast(e.message,'err');}finally{const b=$('#mbgo');if(b){b.disabled=false;b.textContent='Generar modelo';}}}
 
+const DRV_DEFAULT_CID='665352868932-5kia1pd6rmpfvr02igucqc1h0nmjf7t3.apps.googleusercontent.com';/* ID de cliente OAuth público (no es secreto) */
 /* =====================================================================
    iPad / PWA: guardado con hoja de compartir, Google Drive, autoguardado local,
    service worker y guía de instalación
@@ -2961,7 +2962,7 @@ function shareSheet(blob,name){
   sheet({title:'Archivo listo',width:460,body,actions:acts});}
 /* ---------- Google Drive ---------- */
 const DRV={cid:'',tok:null,exp:0,gis:null,seen:false};
-try{DRV.cid=(JSON.parse(localStorage.getItem('gl_drive')||'{}').cid||'').trim();DRV.seen=localStorage.getItem('gl_drive_seen')==='1';}catch(e){}
+try{DRV.cid=(JSON.parse(localStorage.getItem('gl_drive')||'{}').cid||'').trim()||DRV_DEFAULT_CID;DRV.seen=localStorage.getItem('gl_drive_seen')==='1';}catch(e){}
 const DRIVE_SCOPE='https://www.googleapis.com/auth/drive';
 const DRIVE_GEO=/\.(geojson|json|kml|kmz|zip|shp|dbf|prj|cpg|shx|csv)$/i;
 function gisLoad(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
