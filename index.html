@@ -1141,6 +1141,26 @@ select{padding-right:4px}
 
 #titlebar .wtitle .brand{font-weight:700;letter-spacing:.2px}#titlebar .wtitle .pname{font-weight:500;color:var(--muted,#777)}
 
+/* compositor y proyecto QGIS */
+.cmp{position:fixed;inset:0;z-index:1200;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.cmp-top{display:flex;gap:6px;align-items:center;padding:8px 10px;flex-wrap:wrap;background:var(--win);border-bottom:.5px solid var(--line)}
+.cmp-top .btn{height:32px;padding:0 11px;font-size:13px}.cmp-sp{flex:1}
+.cmp-body{flex:1;display:flex;min-height:0}
+.cmp-stage{flex:1;overflow:auto;display:flex;padding:20px;background:#8e8e93;background:color-mix(in srgb,var(--bg) 70%,#777)}
+.cmp-page{position:relative;margin:auto;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.35);flex:none;touch-action:none}
+.cmp-page.content .cit.sel{cursor:grab}
+.cit{position:absolute;touch-action:none;cursor:move;overflow:hidden}.cit.loading::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.35)}
+.cit.panning canvas{opacity:.9}
+.csel{position:absolute;border:1.5px dashed var(--accent);pointer-events:none;z-index:9999}
+.csel .h{position:absolute;width:18px;height:18px;background:#fff;border:2px solid var(--accent);border-radius:50%;pointer-events:auto;touch-action:none}
+.csel .nw{left:-10px;top:-10px;cursor:nwse-resize}.csel .ne{right:-10px;top:-10px;cursor:nesw-resize}.csel .sw{left:-10px;bottom:-10px;cursor:nesw-resize}.csel .se{right:-10px;bottom:-10px;cursor:nwse-resize}
+.cmp-side{width:290px;flex:none;overflow:auto;padding:12px;background:var(--win);border-left:.5px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.cmp-h{font-weight:700;font-size:15px}.cmp-side .form{display:grid;gap:9px}.cmp-side .btn{height:32px;font-size:13px;padding:0 10px}
+.inl4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.cmp-lays{max-height:150px;overflow:auto;display:grid;gap:4px;font-size:12.5px;padding:4px;border:.5px solid var(--line);border-radius:6px}
+@media(max-width:900px){.cmp-body{flex-direction:column}.cmp-side{width:auto;max-height:42%;border-left:0;border-top:.5px solid var(--line)}}
+.qlist{display:grid;gap:4px;margin:8px 0;max-height:300px;overflow:auto}.qrow{display:flex;gap:8px;align-items:flex-start;padding:5px 8px;border-radius:7px;background:var(--fill,rgba(120,120,128,.1))}.qrow small{display:block}
+.qrow .qst{font-weight:800;width:16px;text-align:center}.qrow.ok .qst{color:#2e9d4f}.qrow.miss .qst{color:#d9822b}.qrow.skip .qst{color:#8e8e93}
+
 </style>
 </head>
 <body>
@@ -1529,7 +1549,9 @@ const readBuf=f=>f.arrayBuffer(),readTxt=f=>f.text();
 function geojsonFeatures(j){if(!j)return[];if(j.type==='FeatureCollection')return j.features||[];if(j.type==='Feature')return[j];if(j.type==='GeometryCollection')return j.geometries.map(g=>({type:'Feature',properties:{},geometry:g}));if(j.coordinates)return[{type:'Feature',properties:{},geometry:j}];return[];}
 function expandCollections(feats){const out=[];for(const f of feats){if(f.geometry?.type==='GeometryCollection'){f.geometry.geometries.forEach(g=>out.push({type:'Feature',properties:{...f.properties},geometry:g}));}else out.push(f);}return out;}
 async function loadFiles(files){
-  files=[...files];const groups={},singles=[];
+  files=[...files];
+  const qp=files.find(f=>/\.(qgz|qgs)$/i.test(f.name));if(qp&&typeof openQgisProject==='function'){return openQgisProject(files);}
+  const gp=files.find(f=>/\.geolab$/i.test(f.name));if(gp&&typeof openGeolabFile==='function'){return openGeolabFile(gp);}const groups={},singles=[];
   for(const f of files){const n=f.name,ext=n.split('.').pop().toLowerCase(),base=n.replace(/\.[^.]+$/,'');
     if(['shp','dbf','prj','cpg','shx'].includes(ext))(groups[base]??={})[ext]=f;else singles.push({f,ext,base});}
   busy('Leyendo archivos…');await sleep(30);
@@ -1542,7 +1564,7 @@ async function loadFiles(files){
 }
 async function loadOne({f,ext,base}){
   if(ext==='geojson'||ext==='json'){const j=JSON.parse(await readTxt(f));
-    if(j&&j.app==='geolab-project'){return loadProject(j);}
+    if(j&&j.app==='geolab-project'){return openProjectData(j);}
     let crs=null;const nm=j?.crs?.properties?.name;if(nm){const m=String(nm).match(/(?:EPSG[:]{1,2})(\d+)/i);if(m&&crsInfo('EPSG:'+m[1]))crs='EPSG:'+m[1];else if(/CRS84/i.test(nm))crs='EPSG:4326';}
     return finishImport({name:j?.name||base,features:expandCollections(geojsonFeatures(j)),crs});}
   if(ext==='kml')return finishImport({name:base,features:parseKmlText(await readTxt(f)),crs:'EPSG:4326'});
@@ -1559,6 +1581,7 @@ async function loadOne({f,ext,base}){
   throw new Error('Formato no soportado (.'+ext+')');}
 async function finishImport({name,features,crs,hadPrj}){
   if(!features.length){toast(`«${name}» no tiene objetos`,'err');return;}
+  if(typeof IMPORT_HOOK!=='undefined'&&IMPORT_HOOK&&!crs)crs=IMPORT_HOOK.crs||null;
   const hasGeom=features.some(f=>f.geometry);let src='EPSG:4326';
   if(hasGeom){
     const g=guessCrs(features),s0=sampleXY(features);
@@ -1569,6 +1592,7 @@ async function finishImport({name,features,crs,hadPrj}){
     else{src=g;toast(`CRS detectado por coordenadas: ${crsShort(src)}`);}
     if(src!=='EPSG:4326'){const t=xform(src,'EPSG:4326');features=features.map(f=>({...f,geometry:f.geometry?mapGeom(f.geometry,c=>t(c)):null}));}
   }
+  if(typeof IMPORT_HOOK!=='undefined'&&IMPORT_HOOK){const h=IMPORT_HOOK;IMPORT_HOOK=null;return h.fn({name,features,crs:src});}
   const L=addLayer({name,features,crs:src});
   toast(`«${name}»: ${features.length} objetos · ${crsShort(L.crs)}`,'ok');return L;}
 
@@ -1655,8 +1679,8 @@ function saveFile(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href);},4000);}
 
 /* ===== proyecto ===== */
-function projectJSON(){return{app:'geolab-project',v:1,name:S.projName,projCrs:S.projCrs,basemap:S.basemap,baseOp:S.baseOp,baseOn:S.baseOn,overlays:(S.overlays||[]).map(o=>({kind:o.kind,name:o.name,url:o.url,opts:o.opts,attr:o.attr,visible:o.visible,opacity:o.opacity})),view:{c:map.getCenter(),z:map.getZoom()},layers:[...S.layers].reverse().map(l=>({name:l.name,crs:l.crs,visible:l.visible,sym:l.sym,opacity:l.opacity,features:l.fc.features.map(f=>({type:'Feature',properties:f.properties,geometry:f.geometry}))}))};}
-function loadProject(j){S.projName=j.name||S.projName;if(j.projCrs)setProjectCrs(j.projCrs,true);S.baseOp=j.baseOp??1;S.baseOn=j.baseOn!==false;if(j.basemap)setBasemap(j.basemap);(j.overlays||[]).forEach(o=>addOverlay({...o,quiet:true}));
+function projectJSON(){return{app:'geolab-project',v:2,layouts:S.layouts||[],models:(typeof mbSaved==='function'?mbSaved():{}),felt:S.felt||null,name:S.projName,projCrs:S.projCrs,basemap:S.basemap,baseOp:S.baseOp,baseOn:S.baseOn,overlays:(S.overlays||[]).map(o=>({kind:o.kind,name:o.name,url:o.url,opts:o.opts,attr:o.attr,visible:o.visible,opacity:o.opacity})),view:{c:map.getCenter(),z:map.getZoom()},layers:[...S.layers].reverse().map(l=>({name:l.name,crs:l.crs,visible:l.visible,sym:l.sym,opacity:l.opacity,features:l.fc.features.map(f=>({type:'Feature',properties:f.properties,geometry:f.geometry}))}))};}
+function loadProject(j){S.projName=j.name||S.projName;S.layouts=j.layouts||[];S.felt=j.felt||null;if(j.models&&typeof mbPut==='function'&&Object.keys(j.models).length)mbPut({...mbSaved(),...j.models});if(j.projCrs)setProjectCrs(j.projCrs,true);S.baseOp=j.baseOp??1;S.baseOn=j.baseOn!==false;if(j.basemap)setBasemap(j.basemap);(j.overlays||[]).forEach(o=>addOverlay({...o,quiet:true}));
   for(const l of j.layers||[])addLayer({name:l.name,features:l.features,crs:l.crs,sym:l.sym,visible:l.visible,opacity:l.opacity,silent:true});
   if(j.view)map.setView(j.view.c,j.view.z);renderLayers();renderTitle();toast('Proyecto abierto','ok');}
 
@@ -1724,13 +1748,13 @@ function buildLF(L0){
   if(L0.visible)L0.lf.addTo(map);}
 function reorderPanes(){S.layers.forEach((l,i)=>{const p=map.getPane('lyr'+l.id);if(p)p.style.zIndex=450+(S.layers.length-i);});}
 function styleFor(L0,f){
-  const s=L0.sym;let fill=s.fill,line=s.stroke,vis=true;const p=f.properties||{};
-  if(s.type==='cat'&&s.cat.field){const v=p[s.cat.field];const it=s.cat.items.find(i=>String(i.v)===String(v==null?'':v));if(it){fill=it.color;vis=it.on!==false;}else{fill='#8e8e93';vis=s.cat.other!==false;}line=L0.gt==='line'?fill:shade(fill,-.35);}
+  const s=L0.sym;let fill=s.fill,line=s.stroke,vis=true,fo=s.fillOp,wd=s.width;const p=f.properties||{};
+  if(s.type==='cat'&&s.cat.field){const v=p[s.cat.field];const it=s.cat.items.find(i=>String(i.v)===String(v==null?'':v));if(it){fill=it.color;vis=it.on!==false;if(it.fo!=null)fo=it.fo;if(it.w!=null)wd=it.w;}else{fill='#8e8e93';vis=s.cat.other!==false;}line=L0.gt==='line'?fill:(it&&it.stroke)||shade(fill,-.35);}
   else if(s.type==='grad'&&s.grad.field){const v=+p[s.grad.field];let hit=null;if(p[s.grad.field]!==null&&p[s.grad.field]!==undefined&&p[s.grad.field]!==''&&!isNaN(v)){const it=s.grad.items;for(let i=0;i<it.length;i++){if(v>=it[i].min&&(v<it[i].max||(i===it.length-1&&v<=it[i].max))){hit=it[i];break;}}}
     if(hit){fill=hit.color;line=L0.gt==='line'?fill:shade(fill,-.3);}else{fill='#c7c7cc';line='#8e8e93';}}
   if(L0.gt==='line'&&s.type==='single')line=s.stroke;
   const sel=L0.sel.has(f._fid);
-  return{color:sel?'#ffd60a':line,weight:sel?(s.width+2.2):s.width,opacity:vis?1:0,fillColor:fill,fillOpacity:vis?s.fillOp:0,dashArray:s.dash||null,radius:sel?s.radius+2:s.radius,lineCap:'round',lineJoin:'round',stroke:true};}
+  return{color:sel?'#ffd60a':line,weight:sel?(wd+2.2):wd,opacity:vis?1:0,fillColor:fill,fillOpacity:vis?fo:0,dashArray:s.dash||null,radius:sel?s.radius+2:s.radius,lineCap:'round',lineJoin:'round',stroke:true};}
 function restyle(L0,rl=true){if(L0.lf)L0.lf.setStyle(f=>styleFor(L0,f));refreshLabels();if(rl)renderLayers();}
 function rebuild(L0){L0.gt=geomKind(L0.fc.features);buildLF(L0);reorderPanes();refreshLabels();renderLayers();}
 function setVisible(L0,v){L0.visible=v;if(v)L0.lf.addTo(map);else map.removeLayer(L0.lf);refreshLabels();renderLayers();}
@@ -2170,7 +2194,8 @@ function openAlgDialog(alg,init={}){
 const tbBtnOld=(icon,label,onclick,extra={})=>el('button',{class:'tb'+(extra.icon?' icon':''),title:extra.title||label||'',id:extra.id,onclick},el('span',{html:ic(icon,19)}),label?el('span',{class:'lbl'},label):null);
 function toggleTheme(){const d=document.documentElement,n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;try{localStorage.setItem('gl_theme',n);}catch(e){}renderTitle();}
 function newProject(){confirmSheet('Proyecto nuevo','Se cerrarán todas las capas del proyecto actual.',()=>{[...S.layers].forEach(removeLayer);S.projName='Proyecto sin título';renderTitle();clearMeasure();},'Cerrar capas');}
-function saveProject(){saveFile(new Blob([JSON.stringify(projectJSON())],{type:'application/json'}),(S.projName||'proyecto').replace(/[^\p{L}\p{N} _-]/gu,'_')+'.geolab.json');}
+function saveProject(){return saveGeolab();}
+function saveProjectJson(){saveFile(new Blob([JSON.stringify(projectJSON())],{type:'application/json'}),(S.projName||'proyecto').replace(/[^\p{L}\p{N} _-]/gu,'_')+'.geolab.json');}
 function setProjectCrs(c,quiet){if(!crsInfo(c))return;S.projCrs=c;const b=$('#stCrs');if(b)b.querySelector('.tx').textContent=crsInfo(c).short;updateCursor(lastCursor||map.getCenter());if(!quiet)toast(`CRS del proyecto: ${crsShort(c)}. Las coordenadas, mediciones y áreas planas usarán este sistema.`,'ok');}
 function showHelp(){sheet({title:'GeoLab — ayuda rápida',width:560,body:el('div',{html:`<p><b>Abrir:</b> GeoJSON, KML/KMZ, Shapefile (.zip, o .shp + .dbf + .prj juntos) y CSV con lon/lat o WKT. También puedes arrastrar archivos aquí.</p><p><b>CRS:</b> al abrir se reproyecta a WGS84 para mostrarlo en el mapa. Al exportar eliges el CRS de salida (p. ej. <b>CTM12 · EPSG:9377</b>). El CRS del proyecto (abajo a la derecha) define las coordenadas, mediciones y áreas planas.</p><p><b>Tabla de atributos:</b> toca el encabezado para ordenar, doble toque en una celda para editar, número de fila para seleccionar.</p><p><b>Asistente Gea (orbe):</b> escribe o dicta órdenes como «corta los polígonos con los municipios», «ordena la tabla de mayor a menor por población» o «análisis de sitio de la capa X a 500 y 1000 m». Para lenguaje libre completo conecta tu clave de la API de Claude (engranaje del chat). Sin clave funciona con comandos básicos.</p><p class="muted">Todo se procesa en tu dispositivo; los mapas base necesitan internet.</p>`})});}
 
@@ -2294,6 +2319,8 @@ Object.assign(ICONS,{
   fields:'<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9h18M9 9v11"/>',
   src:'<path d="M5 4h9l5 5v11H5z"/><path d="M14 4v5h5"/>',
   chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+  layout:'<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="6" y="6" width="8" height="8" rx="1"/><path d="M17 6v3M17 12v3M6 18h12"/>',
+  felt:'<path d="M4 20V6l8-3 8 3v14"/><path d="M12 3v17M4 13l8 3 8-3"/>',
   warn:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
   model:'<rect x="3" y="4" width="7" height="5" rx="1.4"/><rect x="14" y="4" width="7" height="5" rx="1.4"/><rect x="8.5" y="15" width="7" height="5" rx="1.4"/><path d="M6.5 9v3h11V9M12 12v3"/>',
   image:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',
@@ -2324,8 +2351,8 @@ function projectProps(){
 function setTheme(n){document.documentElement.dataset.theme=n;try{localStorage.setItem('gl_theme',n);}catch(e){}}
 function aboutDlg(){sheet({title:'Acerca de GeoLab',width:440,body:el('div',{style:'text-align:center;padding:6px 8px 10px'},el('div',{class:'about-ic',html:ic('layers',40)}),el('h3',{style:'margin:8px 0 2px'},'GeoLab'),el('div',{style:'font-weight:600;font-size:13px;margin-bottom:4px'},'by Karen C Peláez'),el('div',{class:'muted'},'SIG vectorial ligero con interfaz tipo QGIS para macOS e iPadOS'),el('p',{style:'font-size:12.5px'},'Abre y exporta GeoJSON, Shapefile, KML/KMZ y CSV · SRC del proyecto y de capa (CTM12 · EPSG:9377) · tabla de atributos · simbología · caja de herramientas de procesos · asistente Gea.'),el('p',{class:'muted',style:'font-size:11.5px'},'Hecho con Leaflet, Turf.js, proj4js y JSZip. Todo se procesa en tu dispositivo. No es un producto de QGIS.'))});}
 const MENUS=[
- ['Proyecto',()=>[{label:'Nuevo',icon:'newproj',k:'⌘N',cb:newProject},{label:'Abrir…',icon:'folder',k:'⌘O',cb:()=>$('#fileIn').click()},{label:'Abrir datos de ejemplo',icon:'sparkles',cb:loadSample},{label:'Google Drive',icon:'drive',sub:driveMenuItems()},{sep:1},
-   {label:'Guardar',icon:'save',k:'⌘S',cb:saveProject},{label:'Guardar capa como…',icon:'download',cb:()=>needLayer()&&openExportDialog()},{label:'Exportar mapa como imagen…',icon:'image',cb:openMapExport},{sep:1},{label:'Propiedades…',icon:'gear',k:'⇧⌘P',cb:projectProps}]],
+ ['Proyecto',()=>[{label:'Nuevo',icon:'newproj',k:'⌘N',cb:newProject},{label:'Abrir…',icon:'folder',k:'⌘O',cb:()=>$('#fileIn').click()},{label:'Abrir proyecto de QGIS (.qgz / .qgs)…',icon:'layers',cb:pickQgisProject},{label:'Abrir datos de ejemplo',icon:'sparkles',cb:loadSample},{label:'Google Drive',icon:'drive',sub:driveMenuItems()},{sep:1},
+   {label:'Guardar proyecto (.geolab)',icon:'save',k:'⌘S',cb:saveProject},{label:'Guardar como JSON legible (.geolab.json)',icon:'save',cb:saveProjectJson},{sep:1},{label:'Composiciones de mapa',icon:'layout',sub:compMenuItems()},{label:'Subir a Felt…',icon:'felt',cb:openFelt},{sep:1},{label:'Guardar capa como…',icon:'download',cb:()=>needLayer()&&openExportDialog()},{label:'Exportar mapa como imagen…',icon:'image',cb:openMapExport},{sep:1},{label:'Propiedades…',icon:'gear',k:'⇧⌘P',cb:projectProps}]],
  ['Editar',()=>[{label:'Seleccionar todos los objetos',icon:'selall',cb:()=>needLayer()&&setSelection(S.active,S.active.fc.features.map(f=>f._fid))},{label:'Deseleccionar todo',icon:'deselect',k:'⇧⌘A',cb:()=>needLayer()&&setSelection(S.active,[])},
    {label:'Invertir selección',icon:'inv',cb:()=>needLayer()&&setSelection(S.active,S.active.fc.features.filter(f=>!S.active.sel.has(f._fid)).map(f=>f._fid))},{label:'Seleccionar por expresión…',icon:'selexpr',k:'⌘F3',cb:()=>needLayer()&&openAlgDialog(algById('selexpr'),{input:S.active})},{sep:1},
    {label:'Eliminar objetos seleccionados',icon:'trash',cb:()=>needLayer()&&deleteSelected(S.active)},{label:'Duplicar capa',icon:'copy',cb:()=>needLayer()&&dupLayer(S.active)}]],
@@ -2339,7 +2366,7 @@ const MENUS=[
    {label:'Guardar como…',icon:'download',cb:()=>needLayer()&&openExportDialog(S.active)},{label:'Duplicar capa',icon:'copy',cb:()=>needLayer()&&dupLayer(S.active)},{label:'Renombrar capa…',icon:'edit',cb:()=>needLayer()&&renameLayer(S.active)},{label:'Quitar capa',icon:'trash',danger:true,cb:()=>needLayer()&&removeLayer(S.active)},{sep:1},
    {label:'Asignar SRC a la capa…',icon:'crs',cb:()=>needLayer()&&layerCrsPick(S.active)},{label:'Etiquetado',icon:'lab',cb:()=>needLayer()&&openProps(S.active,'lab')}]],
  ['Configuración',()=>[{label:'Propiedades del proyecto – SRC…',icon:'crs',cb:projectProps},{label:'Cambiar SRC del proyecto a CTM12 (EPSG:9377)',icon:'crs',cb:()=>setProjectCrs('EPSG:9377')},{sep:1},{label:'Asistente Gea: clave de la API de Claude…',icon:'chat',cb:()=>apiSettings()},{label:'Aspecto oscuro',icon:'moon',check:document.documentElement.dataset.theme==='dark',cb:()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}]],
- ['Complementos',()=>[{label:'Gea · asistente de IA',icon:'sparkles',cb:()=>toggleChat()},{label:'Cargar datos de ejemplo',icon:'layers',cb:loadSample}]],
+ ['Complementos',()=>[{label:'Subir a Felt…',icon:'felt',cb:openFelt},{label:'Compositor de mapas',icon:'layout',cb:()=>openComposer()},{sep:1},{label:'Gea · asistente de IA',icon:'sparkles',cb:()=>toggleChat()},{label:'Cargar datos de ejemplo',icon:'layers',cb:loadSample}]],
  ['Vectorial',()=>{const g=[],seen={};for(const a of ALGS){if(!seen[a.group]){seen[a.group]={label:a.group,icon:'bolt',sub:[]};g.push(seen[a.group]);}seen[a.group].sub.push(menuAlg(a));}return g;}],
  ['Procesos',()=>[{label:'Modelador de procesos…',icon:'model',k:'⌘M',cb:()=>mbOpen()},{label:'Crear modelo con IA…',icon:'sparkles',cb:()=>{mbOpen();setTimeout(()=>$('#mbprompt')?.focus(),80);}},{label:'Modelos guardados',icon:'model',sub:[...Object.values(mbSaved()).map(m=>({label:m.name,cb:()=>mbOpen(JSON.parse(JSON.stringify(m)))})),...(Object.keys(mbSaved()).length?[{sep:1}]:[]),{label:'Plantillas',sub:MB_TEMPLATES.map(m=>({label:m.name,cb:()=>mbOpen(JSON.parse(JSON.stringify(m)))}))}]},{sep:1},{label:'Caja de herramientas',icon:'gear',k:'⌘⌥T',check:panelOn('tools'),cb:()=>togglePanel('tools')},{label:'Buscar algoritmo…',icon:'search',cb:()=>{togglePanel('tools',true);setTimeout(()=>$('#toolSearch')?.focus(),60);}}]],
  ['Ayuda',()=>[{label:'Instalar en el iPad y Drive…',icon:'drive',cb:installGuide},{label:'Ayuda y atajos',icon:'help',cb:showHelp},{label:'Acerca de GeoLab',icon:'info',cb:aboutDlg}]]
@@ -2355,7 +2382,7 @@ function layerCrsPick(l){openCrsPicker({title:'Asignar SRC a la capa',current:l.
 function renderToolbars(){
   const tb=$('#toolbars');tb.innerHTML='';const g=(...b)=>el('div',{class:'qg'},...b),sep=()=>el('i',{class:'qs'});
   tb.append(
-    g(Q('newproj','Nuevo proyecto',newProject,{color:'#6b7280'}),Q('folder','Abrir…',()=>$('#fileIn').click(),{color:'#d89b1b'}),Q('save','Guardar proyecto',saveProject,{color:'#4b6cb7'}),Q('drive','Google Drive',e=>popMenu(e.currentTarget,driveMenuItems()),{color:'#1a73e8'})),sep(),
+    g(Q('newproj','Nuevo proyecto',newProject,{color:'#6b7280'}),Q('folder','Abrir…',()=>$('#fileIn').click(),{color:'#d89b1b'}),Q('save','Guardar proyecto (.geolab)',saveProject,{color:'#4b6cb7'}),Q('layout','Composiciones de mapa',()=>openComposer(),{color:'#8a4fd8'}),Q('felt','Subir a Felt',openFelt,{color:'#e5532d'}),Q('drive','Google Drive',e=>popMenu(e.currentTarget,driveMenuItems()),{color:'#1a73e8'})),sep(),
     g(Q('hand','Desplazar mapa',()=>setTool('pan'),{color:'#9a6b3a',tool:'pan'}),Q('zoombox','Zoom a ventana (arrastra un rectángulo)',()=>setTool('zoombox'),{color:'#3c7dd9',tool:'zoombox'}),Q('zoomin','Acercar',()=>map.zoomIn(),{color:'#3c7dd9'}),Q('zoomout','Alejar',()=>map.zoomOut(),{color:'#3c7dd9'}),
       Q('zoomfull','Zoom a todo',zoomAll,{color:'#2e9d4f'}),Q('zoomsel','Zoom a la selección',()=>needLayer()&&zoomLayer(S.active,false,true),{color:'#3c7dd9'}),Q('zoomlayer','Zoom a la capa',()=>needLayer()&&zoomLayer(S.active),{color:'#3c7dd9'})),sep(),
     g(Q('ident','Identificar objetos',()=>setTool('ident'),{color:'#3a6fd8',tool:'ident'}),Q('select','Seleccionar objetos',()=>setTool('select'),{color:'#c9a400',tool:'select'}),Q('deselect','Deseleccionar todo',()=>needLayer()&&setSelection(S.active,[]),{color:'#c9a400'}),
@@ -2383,7 +2410,7 @@ function renderBrowser(){
   node('svc','globe','Servicios web',[leaf('star','Catálogo en línea (Colombia y mundo)…',()=>openDSM('cat'),'#d4a017'),leaf('layers','ArcGIS REST…',()=>openDSM('arc'),'#3a6fd8'),leaf('map','WMS…',()=>openDSM('wms'),'#3a6fd8'),leaf('src','GeoJSON por URL…',()=>openDSM('gj'),'#6b7280')],'#3a6fd8');
   node('gdrive','drive','Google Drive',[leaf('folder','Abrir desde Drive…',()=>DRV.cid?driveOpenDialog():driveSettings(),'#1a73e8'),leaf('gear','Configurar conexión…',driveSettings,'#6b7280')],'#1a73e8');
   node('home','home','Carpeta de inicio',[leaf('src','GeoJSON · Shapefile .zip · KML · KMZ · CSV',()=>$('#fileIn').click(),'#6b7280')]);
-  node('proj','drive','Proyecto',[leaf('save','Guardar proyecto (.geolab.json)',saveProject,'#4b6cb7'),leaf('crs',`SRC del proyecto: ${crsInfo(S.projCrs).short}`,()=>openCrsPicker({title:'SRC del proyecto',current:S.projCrs,onPick:c=>setProjectCrs(c)}),'#3a6fd8')]);
+  node('proj','drive','Proyecto',[leaf('save','Guardar proyecto (.geolab)',saveProject,'#4b6cb7'),leaf('layout','Composiciones de mapa…',()=>openComposer(),'#8a4fd8'),leaf('felt','Subir a Felt…',openFelt,'#e5532d'),leaf('crs',`SRC del proyecto: ${crsInfo(S.projCrs).short}`,()=>openCrsPicker({title:'SRC del proyecto',current:S.projCrs,onPick:c=>setProjectCrs(c)}),'#3a6fd8')]);
   d.append(tree);}
 function legendSw(kind,fill,stroke,op){if(kind==='line')return el('i',{class:'lg ln',style:`background:${stroke||fill}`});if(kind==='point')return el('i',{class:'lg pt',style:`background:${fill};border-color:${stroke||fill}`});
   const a=Math.round((op??1)*255).toString(16).padStart(2,'0');return el('i',{class:'lg pg',style:`background:${fill}${a};border-color:${stroke||fill}`});}
@@ -2481,6 +2508,8 @@ function locSearch(q0){closeLoc();let q=norm(q0||'').trim();if(!q)return;let mod
   document.body.append(box);const r=$('#locIn').getBoundingClientRect();box.style.left=r.left+'px';box.style.bottom=(innerHeight-r.top+4)+'px';}
 addEventListener('keydown',e=>{const k=e.key.toLowerCase(),mod=e.metaKey||e.ctrlKey;
   if(mod&&k==='k'){e.preventDefault();$('#locIn')?.focus();}else if(mod&&k==='l'){e.preventDefault();openDSM();}else if(mod&&k==='m'){e.preventDefault();mbOpen();}else if(e.key==='F6'){e.preventDefault();if(S.active)openTable(S.active);}else if(mod&&k==='s'&&!e.shiftKey){e.preventDefault();saveProject();}});
+
+function compMenuItems(){const l=(S.layouts||[]);return[{label:'Nueva composición…',cb:()=>{const n=newLayout();(S.layouts=S.layouts||[]).push(n);openComposer(n.id);}},...(l.length?[{sep:1}]:[]),...l.map(x=>({label:x.name,cb:()=>openComposer(x.id)})),{sep:1},{label:'Abrir compositor',cb:()=>openComposer()}];}
 
 /* =====================================================================
    Mapas base, capas web, administrador de fuentes de datos,
@@ -3072,6 +3101,534 @@ function installGuide(){
     el('div',{class:'grp'},'Archivos y Drive sin configurar nada'),el('p',{class:'desc'},'«Abrir…» muestra el selector de Archivos del iPad: ahí aparecen iCloud Drive y Google Drive (si tienes su app instalada). Al exportar, «Guardar o compartir» ▸ «Guardar en Archivos» te deja elegir la carpeta de Drive. La conexión directa con Drive es opcional y se configura una vez.'),
     el('div',{class:'grp'},'Estado'),el('p',{class:'desc'},`${IS_STANDALONE?'Ejecutándose como app instalada.':'Ejecutándose en el navegador.'} Drive: ${DRV.cid?(DRV.tok?'conectado':'configurado, falta autorizar'):'sin configurar'}. Versión sin conexión: ${('serviceWorker' in navigator&&navigator.serviceWorker.controller)?'activa':'no activa'}.`))});}
 
+/* ===== Importador de proyectos QGIS (.qgz / .qgs): capas, estilos, grupos y composiciones ===== */
+let IMPORT_HOOK=null; // {fn,crs} — finishImport lo usa para entregar los datos en vez de crear la capa
+const qkids=(e,t)=>e?[...e.children].filter(c=>c.tagName===t):[];
+const qkid=(e,t)=>qkids(e,t)[0]||null;
+const qnorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+const qbase=p=>String(p||'').split(/[\\/]/).pop().replace(/\.[^.]+$/,'');
+function qcolor(v){ // "r,g,b,a[,rgb:...]" → {hex,a}
+  if(!v)return null;const p=String(v).split(',').slice(0,4).map(x=>parseFloat(x));if(p.length<3||p.some(isNaN))return null;
+  const h='#'+p.slice(0,3).map(x=>clamp(Math.round(x),0,255).toString(16).padStart(2,'0')).join('');return{hex:h,a:p.length>3?clamp(p[3]/255,0,1):1};}
+function qprops(layerEl){const o={};
+  for(const op of qkids(layerEl,'Option'))for(const q of qkids(op,'Option')){const n=q.getAttribute('name');if(n)o[n]=q.getAttribute('value');}
+  for(const p of qkids(layerEl,'prop'))o[p.getAttribute('k')]=p.getAttribute('v');return o;}
+const MM=3.78;
+function qsymbol(symEl){ // → {kind,fill,fillOp,stroke,width,dash,radius}
+  const kind=symEl?.getAttribute('type')||'fill',alpha=parseFloat(symEl?.getAttribute('alpha')??'1');
+  const out={kind,fill:null,fillOp:.9,stroke:null,width:1,dash:'',radius:6};
+  const sl=qkids(symEl,'layer').find(l=>l.getAttribute('enabled')!=='0')||qkids(symEl,'layer')[0];if(!sl)return out;
+  const cl=sl.getAttribute('class'),p=qprops(sl);
+  const dashOf=s=>({dash:'8 6',dot:'2 5','dash dot':'8 4 2 4','dash dot dot':'8 4 2 4 2 4'})[s]||'';
+  const W=v=>{const n=parseFloat(v);return isNaN(n)?1:Math.max(.5,n*MM);};
+  if(/Fill/.test(cl)||kind==='fill'){
+    const f=qcolor(p.color||p.fill_color||p.color1),o=qcolor(p.outline_color||p.line_color);
+    out.fill=f?.hex||null;out.fillOp=(f?f.a:1)*alpha;if(p.style==='no')out.fillOp=0;
+    out.stroke=o?.hex||null;out.width=p.outline_style==='no'?0:W(p.outline_width||p.line_width||.26);out.dash=dashOf(p.outline_style);
+  }else if(/Line/.test(cl)||kind==='line'){
+    const c=qcolor(p.line_color||p.color);out.stroke=c?.hex||null;out.fill=out.stroke;out.fillOp=(c?c.a:1)*alpha;out.width=p.line_style==='no'?0:W(p.line_width||p.width||.26);out.dash=dashOf(p.line_style);
+  }else{ // marker
+    const f=qcolor(p.color||p.fill_color),o=qcolor(p.outline_color||p.line_color);
+    out.fill=f?.hex||null;out.fillOp=(f?f.a:1)*alpha;out.stroke=o?.hex||null;out.width=p.outline_style==='no'?0:W(p.outline_width||.2);
+    const sz=parseFloat(p.size);out.radius=isNaN(sz)?6:Math.max(2,sz*MM/2);}
+  return out;}
+function qdefSym(gt){const s=defaultSym(gt==='none'?'point':gt);return s;}
+function qapply(sym,si){ // pinta el símbolo base en un sym GeoLab
+  if(si.fill)sym.fill=si.fill;if(si.stroke)sym.stroke=si.stroke;else if(si.fill&&!si.stroke)sym.stroke=sym.stroke;
+  sym.fillOp=si.fillOp;sym.width=si.width;sym.dash=si.dash||'';if(si.kind==='marker')sym.radius=si.radius;return sym;}
+const qcat=(si,gt)=>gt==='line'?(si.stroke||si.fill):(si.fill||si.stroke);
+function qruleFilter(f){ // soporta "CAMPO" = 'valor'  y  "CAMPO" >= a AND "CAMPO" < b
+  f=String(f||'').trim();if(!f)return{else:true};if(/^ELSE$/i.test(f))return{else:true};
+  let m=f.match(/^\(?\s*"?([^"=<>!]+?)"?\s*=\s*'([^']*)'\s*\)?$/);if(m)return{field:m[1].trim(),eq:m[2]};
+  m=f.match(/^\(?\s*"?([^"=<>!]+?)"?\s*=\s*(-?[\d.]+)\s*\)?$/);if(m)return{field:m[1].trim(),eq:m[2]};
+  m=f.match(/^\(?\s*"?([^"<>=]+?)"?\s*>=?\s*(-?[\d.]+)\s+AND\s+"?([^"<>=]+?)"?\s*<=?\s*(-?[\d.]+)\s*\)?$/i);if(m&&m[1].trim()===m[3].trim())return{field:m[1].trim(),min:+m[2],max:+m[4]};
+  return null;}
+function qstyle(ml){ // maplayer → {sym,note}
+  const rend=qkid(ml,'renderer-v2');const gtN=ml.querySelector('layerGeometryType')?.textContent;
+  let gt=gtN==='0'?'point':gtN==='1'?'line':gtN==='2'?'polygon':null;
+  if(!rend)return{sym:null,gt};
+  const rt=rend.getAttribute('type');const symEls={};for(const s of qkids(qkid(rend,'symbols'),'symbol'))symEls[s.getAttribute('name')]=s;
+  const first=Object.values(symEls)[0];if(!gt&&first)gt=({fill:'polygon',line:'line',marker:'point'})[first.getAttribute('type')]||'polygon';
+  const sym=qdefSym(gt||'polygon');let note='';
+  const symOf=n=>symEls[n]?qsymbol(symEls[n]):null;
+  if(rt==='singleSymbol'){const si=symOf(rend.getAttribute('symbol')||'0')||qsymbol(first);qapply(sym,si);}
+  else if(rt==='categorizedSymbol'){
+    const attr=rend.getAttribute('attr')||'';const cats=qkids(qkid(rend,'categories'),'category');
+    const sis=cats.map(c=>symOf(c.getAttribute('symbol')));const b0=sis.find(Boolean);if(b0)qapply(sym,b0);
+    sym.type='cat';sym.cat={field:attr.replace(/^"(.*)"$/,'$1'),ramp:'categorico',items:cats.map((c,i)=>{const si=sis[i]||b0||{};return{v:c.getAttribute('value')??'',label:c.getAttribute('label')||c.getAttribute('value')||'(otros)',color:qcat(si,gt)||'#8e8e93',stroke:si.stroke||null,w:si.width,fo:si.fillOp,on:c.getAttribute('render')!=='false'};}),other:true};
+  }else if(rt==='graduatedSymbol'){
+    const attr=rend.getAttribute('attr')||'';const rg=qkids(qkid(rend,'ranges'),'range');
+    const sis=rg.map(r=>symOf(r.getAttribute('symbol')));const b0=sis.find(Boolean);if(b0)qapply(sym,b0);
+    sym.type='grad';sym.grad={field:attr.replace(/^"(.*)"$/,'$1'),ramp:'viridis',n:rg.length,mode:'quantile',invert:false,items:rg.map((r,i)=>({min:+r.getAttribute('lower'),max:+r.getAttribute('upper'),label:r.getAttribute('label')||'',color:qcat(sis[i]||b0||{},gt)||'#8e8e93'}))};
+  }else if(rt==='RuleRenderer'){
+    const rules=qkids(qkid(rend,'rules'),'rule');const fl=rules.map(r=>({r,f:qruleFilter(r.getAttribute('filter')),si:symOf(r.getAttribute('symbol'))}));
+    const b0=fl.find(x=>x.si)?.si;if(b0)qapply(sym,b0);
+    const real=fl.filter(x=>x.f&&!x.f.else);const fields=new Set(real.map(x=>x.f.field));
+    if(fl.length&&fl.every(x=>x.f)&&fields.size===1&&real.every(x=>x.f.eq!==undefined)){
+      sym.type='cat';sym.cat={field:[...fields][0],ramp:'categorico',items:fl.map(x=>({v:x.f.else?'':x.f.eq,label:x.r.getAttribute('label')||x.f.eq||'(otros)',color:qcat(x.si||b0||{},gt)||'#8e8e93',stroke:x.si?.stroke||null,w:x.si?.width,fo:x.si?.fillOp,on:true})),other:true};
+    }else if(fl.length&&fl.every(x=>x.f&&!x.f.else)&&fields.size===1&&real.every(x=>x.f.min!==undefined)){
+      sym.type='grad';sym.grad={field:[...fields][0],ramp:'viridis',n:real.length,mode:'quantile',invert:false,items:real.map(x=>({min:x.f.min,max:x.f.max,label:x.r.getAttribute('label')||'',color:qcat(x.si||b0||{},gt)||'#8e8e93'}))};
+    }else note='estilo por reglas complejas: se usó el primer símbolo';
+  }else note=`renderizador «${rt}» no soportado: estilo simple`;
+  /* etiquetas */
+  const lab=qkid(ml,'labeling');
+  if(lab&&/simple|rule-based/.test(lab.getAttribute('type')||'')){
+    const st=lab.querySelector('text-style');let fn=st?.getAttribute('fieldName')||'';const isExp=st?.getAttribute('isExpression')==='1';
+    const m=fn.match(/^"([^"]+)"$/);if(m){fn=m[1];}else if(isExp)fn='';
+    if(st&&fn){const sz=parseFloat(st.getAttribute('fontSize')||'10');const col=qcolor(st.getAttribute('textColor')||st.getAttribute('fontColor'));
+      sym.label={on:true,field:fn,size:Math.round(sz*1.33),color:col?.hex||'#1c1c1e',halo:lab.querySelector('text-buffer')?.getAttribute('bufferDraw')==='1'};}}
+  return{sym,gt,note};}
+
+/* ---------- lectura del archivo y del XML ---------- */
+async function qgsLoadFile(f){
+  const ext=f.name.split('.').pop().toLowerCase();let xml,extra=[];
+  if(ext==='qgz'){const zip=await JSZip.loadAsync(await readBuf(f));const names=Object.keys(zip.files).filter(n=>!zip.files[n].dir);
+    const q=names.find(n=>/\.qgs$/i.test(n));if(!q)throw new Error('El .qgz no contiene un .qgs');xml=await zip.file(q).async('string');
+    for(const n of names){if(/\.(shp|dbf|prj|cpg|geojson|json|kml|csv)$/i.test(n)){const b=await zip.file(n).async('blob');extra.push(new File([b],n.split('/').pop()));}}}
+  else xml=await readTxt(f);
+  const doc=new DOMParser().parseFromString(xml,'text/xml');if(doc.querySelector('parsererror'))throw new Error('XML de QGIS no válido');
+  return{doc,extra};}
+function qprojCrs(doc){const sr=doc.querySelector('projectCrs > spatialrefsys');if(!sr)return'EPSG:4326';
+  let a=sr.querySelector('authid')?.textContent||'';if(crsInfo(a))return a;
+  const wkt=sr.querySelector('wkt')?.textContent;if(wkt){try{const c=crsFromWkt(wkt);if(c)return c;}catch(e){}}return crsInfo(a)?a:'EPSG:4326';}
+function qsrsOf(ml){const a=ml.querySelector('srs > spatialrefsys > authid')?.textContent;return a&&crsInfo(a)?a:null;}
+function qdatafile(ds,provider){ // nombre de archivo esperado
+  ds=String(ds||'');if(provider==='delimitedtext'){const m=ds.match(/^file:\/\/\/?([^?]+)/);return m?decodeURIComponent(m[1]):null;}
+  const p=ds.split('|')[0];return /[\\/.]/.test(p)?p:null;}
+function qparse(doc,projFileName){
+  const out={name:'',crs:qprojCrs(doc),layers:[],layouts:[],extent:null,notes:[]};
+  out.name=doc.querySelector('qgis > title')?.textContent?.trim()||doc.documentElement.getAttribute('projectname')||projFileName.replace(/\.[^.]+$/,'');
+  const ext=doc.querySelector('mapcanvas > extent');if(ext){const g=t=>parseFloat(ext.querySelector(t)?.textContent);out.extent=[g('xmin'),g('ymin'),g('xmax'),g('ymax')];}
+  const mls={};for(const ml of doc.querySelectorAll('projectlayers > maplayer'))mls[ml.querySelector('id')?.textContent]=ml;
+  const order=[];const walk=(g,vis)=>{for(const c of g.children){
+    if(c.tagName==='layer-tree-group')walk(c,vis&&c.getAttribute('checked')!=='Qt::Unchecked');
+    else if(c.tagName==='layer-tree-layer')order.push({id:c.getAttribute('id'),name:c.getAttribute('name'),visible:vis&&c.getAttribute('checked')!=='Qt::Unchecked'});}};
+  const root=doc.querySelector('qgis > layer-tree-group');if(root)walk(root,true);
+  for(const o of order){const ml=mls[o.id];if(!ml){continue;}
+    const type=ml.getAttribute('type'),prov=ml.querySelector('provider')?.textContent||'',ds=ml.querySelector('datasource')?.textContent||'';
+    const L={id:o.id,name:o.name||ml.querySelector('layername')?.textContent||'Capa',visible:o.visible,opacity:parseFloat(ml.querySelector('layerOpacity')?.textContent||'1'),type,provider:prov,srs:qsrsOf(ml),file:null,status:'ok',note:''};
+    if(type==='vector'){
+      if(prov==='memory'){L.status='skip';L.note='capa temporal de QGIS (sin archivo)';}
+      else{L.file=qdatafile(ds,prov);if(!L.file){L.status='skip';L.note='fuente no soportada ('+prov+')';}
+        else if(/\.gpkg$/i.test(L.file.split('|')[0])){L.gpkg=true;}
+        const st=qstyle(ml);L.sym=st.sym;L.gt=st.gt;if(st.note)L.note=st.note;}
+    }else if(type==='raster'){
+      if(/type=xyz/i.test(ds)){const q=new URLSearchParams(ds.replace(/&amp;/g,'&'));L.xyz={url:q.get('url'),max:+(q.get('zmax')||19)};}
+      else{L.status='skip';L.note='ráster no soportado ('+(prov||'gdal')+')';}}
+    else{L.status='skip';L.note='tipo de capa no soportado';}
+    out.layers.push(L);}
+  out.layouts=qlayouts(doc,out);return out;}
+
+/* ---------- composiciones de QGIS → composiciones GeoLab ---------- */
+function qlayouts(doc,proj){
+  const res=[];const toMm=(v,u)=>({mm:1,cm:10,'in':25.4,px:25.4/96,pt:25.4/72,m:1000})[u]?v*({mm:1,cm:10,'in':25.4,px:25.4/96,pt:25.4/72,m:1000})[u]:v;
+  const pair=s=>{if(!s)return null;const p=s.split(',');if(p.length<2)return null;return[toMm(parseFloat(p[0]),p[2]||'mm'),toMm(parseFloat(p[1]),p[2]||'mm')];};
+  for(const lay of doc.querySelectorAll('Layouts > Layout')){
+    const items=[...lay.querySelectorAll('LayoutItem')];let page=[297,210];
+    const pg=items.find(i=>i.getAttribute('type')==='65638'||i.parentElement?.tagName==='PageCollection');if(pg){const s=pair(pg.getAttribute('size'));if(s)page=s;}
+    const L={id:uid('lay'),name:lay.getAttribute('name')||'Composición',page:{w:page[0],h:page[1]},items:[],note:''};const uuidMap={};let skipped=0;
+    const rows=items.filter(i=>i!==pg&&i.parentElement?.tagName!=='PageCollection'&&i.getAttribute('type')!=='65638')
+      .sort((a,b)=>(parseFloat(a.getAttribute('zValue'))||0)-(parseFloat(b.getAttribute('zValue'))||0));
+    for(const it of rows){
+      const t=it.getAttribute('type'),pos=pair(it.getAttribute('position')),sz=pair(it.getAttribute('size'));if(!pos||!sz)continue;
+      const ref=parseInt(it.getAttribute('positionLock')==='x'?0:it.getAttribute('referencePoint')||'0')||0;
+      let x=pos[0]-sz[0]*(ref%3)/2,y=pos[1]-sz[1]*Math.floor(ref/3)/2;
+      const base={id:uid('it'),x,y,w:sz[0],h:sz[1],frame:it.getAttribute('frame')==='true',bg:null};
+      if(it.getAttribute('background')==='true'){const bc=it.querySelector('BackgroundColor');base.bg=bc?'#'+['red','green','blue'].map(k=>(+bc.getAttribute(k)||0).toString(16).padStart(2,'0')).join(''):'#ffffff';}
+      const uuid=it.getAttribute('uuid');let item=null;
+      const ex=qkid(it,'Extent');
+      if(t==='65639'||ex){
+        if(!ex){skipped++;continue;}const g=a=>parseFloat(ex.getAttribute(a));
+        let crs=proj.crs;const ac=it.querySelector('crs > spatialrefsys > authid')?.textContent;if(ac&&crsInfo(ac))crs=ac;
+        try{const tr=xform(crs,'EPSG:4326'),cy=(g('ymin')+g('ymax'))/2;const a=tr([g('xmin'),cy]),b=tr([g('xmax'),cy]),c=tr([(g('xmin')+g('xmax'))/2,cy]);
+          const dist=turf.distance(turf.point(a),turf.point(b),{units:'meters'});
+          item={...base,type:'map',center:c,scale:Math.max(1,dist/(sz[0]/1000)),base:true,layers:null};
+          const ls=qkid(it,'LayerSet');if(it.getAttribute('keepLayerSet')==='true'&&ls)item.layerIds=[...ls.querySelectorAll('Layer')].map(l=>l.textContent);
+        }catch(e){skipped++;continue;}
+      }else if(t==='65641'||it.hasAttribute('labelText')){
+        const st=it.querySelector('text-style');let size=12,color='#000000',bold=false,italic=false;
+        if(st){size=parseFloat(st.getAttribute('fontSize'))||12;color=qcolor(st.getAttribute('textColor')||st.getAttribute('fontColor'))?.hex||'#000000';bold=/bold/i.test(st.getAttribute('namedStyle')||'')||st.getAttribute('fontWeight')>=63;italic=st.getAttribute('fontItalic')==='1';}
+        else{const lf=it.querySelector('LabelFont')?.getAttribute('description');if(lf){const p=lf.split(',');size=parseFloat(p[1])||12;bold=+p[4]>=63;italic=p[5]==='1';}const fc=it.querySelector('FontColor');if(fc)color='#'+['red','green','blue'].map(k=>(+fc.getAttribute(k)||0).toString(16).padStart(2,'0')).join('');}
+        const ha=+it.getAttribute('halign')||1,va=+it.getAttribute('valign')||32;
+        item={...base,type:'label',text:(it.getAttribute('labelText')||'').replace(/\[%\s*@project_title\s*%\]/g,proj.name),size,color,bold,italic,align:ha&4?'center':ha&2?'right':'left',valign:va&128?'middle':va&64?'bottom':'top'};
+      }else if(t==='65642'||qkid(it,'layer-tree-group')){
+        item={...base,type:'legend',title:it.getAttribute('title')||'Leyenda',size:9,mapRef:it.getAttribute('map_uuid')||it.getAttribute('map')||null,w:Math.max(base.w,40)};
+      }else if(t==='65646'||it.hasAttribute('numSegments')){
+        item={...base,type:'scalebar',mapRef:it.getAttribute('mapUuid')||it.getAttribute('map')||null,color:'#000000'};
+      }else if(t==='65640'||it.hasAttribute('file')){
+        const f=(it.getAttribute('file')||'')+(it.getAttribute('picturePath')||'');
+        if(/north|arrow|norte/i.test(f)||it.getAttribute('mode')==='north')item={...base,type:'north',mapRef:it.getAttribute('mapUuid')||null};
+        else item={...base,type:'shape',shape:'rect',fill:'#f2f2f7',fillOp:1,stroke:'#999999',sw:.3,note:'imagen no incluida en el proyecto'};
+      }else if(t==='65643'||it.hasAttribute('shapeType')){
+        const sy=it.querySelector('symbol');const si=sy?qsymbol(sy):{};
+        item={...base,type:'shape',shape:it.getAttribute('shapeType')==='1'?'ellipse':'rect',fill:si.fill||'#ffffff',fillOp:si.fillOp??1,stroke:si.stroke||'#000000',sw:Math.max(.1,(si.width||1)/MM)};
+      }else{skipped++;continue;}
+      item._uuid=uuid;if(uuid)uuidMap[uuid]=item.id;L.items.push(item);}
+    for(const it of L.items){for(const k of ['mapRef']){if(it[k]){it.map=uuidMap[it[k]]||null;}delete it[k];}delete it._uuid;
+      if((it.type==='legend'||it.type==='scalebar'||it.type==='north')&&!it.map)it.map=L.items.find(i=>i.type==='map')?.id||null;}
+    if(skipped)L.note=`${skipped} elemento(s) de la composición no se pudieron convertir (tablas, HTML, 3D…)`;
+    res.push(L);}
+  return res;}
+
+/* ---------- aplicar al proyecto GeoLab ---------- */
+const QGS={proj:null,files:[],win:null};
+function qfileKey(f){return qnorm(f.name.replace(/\.[^.]+$/,''));}
+function qmatch(L,files){ // busca el archivo de datos de la capa entre los suministrados
+  if(!L.file||L.status==='skip')return null;const want=qnorm(qbase(L.file));const ext=(L.file.match(/\.([a-z0-9]+)(\||$)/i)||[])[1]?.toLowerCase();
+  const cand=files.filter(f=>qfileKey(f)===want);
+  const pick=(...es)=>{for(const e of es){const f=cand.find(c=>c.name.toLowerCase().endsWith('.'+e));if(f)return f;}return null;};
+  if(ext==='shp'){const s=pick('shp');if(s)return{kind:'shp',group:cand,main:s};const z=pick('zip');if(z)return{kind:'one',main:z};}
+  return pick('geojson','json','kml','kmz','zip','csv')?{kind:'one',main:pick('geojson','json','kml','kmz','zip','csv')}:(pick('shp')?{kind:'shp',group:cand,main:pick('shp')}:null);}
+async function qreadLayer(L,m){ // devuelve {features,crs}
+  let got=null;IMPORT_HOOK={fn:r=>{got=r;return null;},crs:L.srs};
+  try{if(m.kind==='shp')await loadFiles(m.group.filter(f=>/\.(shp|dbf|prj|cpg|shx)$/i.test(f.name)));else await loadFiles([m.main]);}finally{IMPORT_HOOK=null;}
+  return got;}
+async function qgsApply(P,files,opts){
+  const{layouts=true}=opts||{};busy('Abriendo proyecto QGIS…');const rep={ok:0,missing:[],skipped:[]};
+  try{
+    [...S.layers].forEach(removeLayer);(S.overlays||[]).slice().forEach(removeOverlay);
+    S.projName=P.name;if(P.crs)setProjectCrs(P.crs,true);S.layouts=[];
+    const ordered=[...P.layers].reverse(); // se añaden de abajo hacia arriba
+    const nameToGL={};let hasXyz=false;
+    for(const L of ordered){
+      if(L.xyz){hasXyz=true;addOverlay({kind:'xyz',name:L.name,url:L.xyz.url,opts:{max:L.xyz.max},visible:L.visible,opacity:L.opacity,quiet:true});continue;}
+      if(L.status==='skip'){rep.skipped.push(`${L.name}: ${L.note}`);continue;}
+      const m=qmatch(L,files);if(!m){rep.missing.push(L);continue;}
+      const r=await qreadLayer(L,m);if(!r||!r.features?.length){rep.missing.push(L);continue;}
+      const gl=addLayer({name:L.name,features:r.features,crs:r.crs,sym:L.sym?{...L.sym,label:L.sym.label||defaultSym('point').label}:undefined,visible:L.visible,opacity:L.opacity,silent:true});
+      if(L.sym&&gl.gt&&L.sym.type==='single'){const d=defaultSym(gl.gt);/* conserva tipo de geometría real */}
+      L._gl=gl;nameToGL[L.id]=gl.name;rep.ok++;if(L.note)rep.skipped.push(`${L.name}: ${L.note}`);}
+    S.baseOn=!hasXyz;if(hasXyz){try{setBasemap('none');}catch(e){}}else{try{setBasemap(S.basemap||'osm');}catch(e){}}
+    if(P.extent&&P.extent.every(isFinite)){try{const tr=xform(P.crs,'EPSG:4326');const a=tr([P.extent[0],P.extent[1]]),b=tr([P.extent[2],P.extent[3]]);map.fitBounds([[a[1],a[0]],[b[1],b[0]]],{animate:false});}catch(e){zoomAll();}}else zoomAll();
+    if(layouts){for(const lay of P.layouts){for(const it of lay.items){if(it.layerIds){it.layers=it.layerIds.map(i=>nameToGL[i]).filter(Boolean);delete it.layerIds;}}S.layouts.push(lay);}}
+    renderLayers();renderTitle();
+  }finally{busy(false);}return rep;}
+
+function qgsReport(rep,P){
+  const li=[];if(rep.missing.length)li.push(el('div',{},el('b',{},`Sin datos (${rep.missing.length}): `),rep.missing.map(l=>`${l.name} → ${qbase(l.file)}${l.gpkg?' (GeoPackage no soportado: expórtalo a GeoJSON o Shapefile)':''}`).join(' · ')));
+  if(rep.skipped.length)li.push(el('div',{},el('b',{},'Avisos: '),rep.skipped.join(' · ')));
+  if(P.layouts.length)li.push(el('div',{},el('b',{},'Composiciones: '),P.layouts.map(l=>l.name+(l.note?` (${l.note})`:'')).join(' · ')+'. Ábrelas en Proyecto ▸ Composiciones.'));
+  sheet({title:`Proyecto «${P.name}» abierto`,width:560,body:el('div',{class:'form',style:'font-size:12.5px;display:grid;gap:8px'},el('div',{},el('b',{},`${rep.ok} capa(s) con datos`)),...li,el('small',{class:'muted'},'El aspecto de las composiciones puede variar un poco respecto a QGIS (el mapa se dibuja en Web Mercator).')),actions:[{label:'Entendido',primary:true}]});}
+
+function qgsDialog(P,qfiles,onOpen){
+  QGS.proj=P;QGS.files=[...qfiles];
+  const list=el('div',{class:'qlist'});const hid=el('input',{type:'file',multiple:true,hidden:true});
+  const draw=()=>{list.innerHTML='';for(const L of P.layers){const m=qmatch(L,QGS.files);const st=L.xyz?'ok':L.status==='skip'?'skip':m?'ok':'miss';
+    list.append(el('div',{class:'qrow '+st},el('span',{class:'qst'},st==='ok'?'✓':st==='skip'?'–':'!'),el('div',{},el('b',{},L.name),el('small',{class:'muted'},L.xyz?'mapa base XYZ':st==='skip'?L.note:m?m.main.name:`falta «${qbase(L.file)}»${L.gpkg?' · GeoPackage no soportado, expórtalo':''}`))));}
+    nfo.textContent=`${P.layers.filter(L=>L.xyz||(L.status!=='skip'&&qmatch(L,QGS.files))).length} de ${P.layers.length} capas listas · ${P.layouts.length} composición(es)`;};
+  const nfo=el('small',{class:'muted'});
+  hid.addEventListener('change',()=>{QGS.files.push(...hid.files);hid.value='';draw();});
+  const sLay=switchEl(true);
+  const body=el('div',{class:'form'},el('p',{style:'margin:0 0 6px;font-size:12.5px'},'QGIS guarda en el proyecto solo la ruta de los datos. Elige los archivos de datos (.shp con .dbf y .prj, .geojson, .zip, .kml, .csv) que usa el proyecto; se emparejan por nombre.'),
+    el('button',{class:'btn',onclick:()=>hid.click()},'Añadir archivos de datos…'),hid,list,nfo,el('div',{class:'inl',style:'justify-content:space-between;margin-top:6px'},el('span',{style:'font-weight:600;font-size:12.5px'},'Importar composiciones'),sLay));
+  draw();
+  sheet({title:`Proyecto QGIS · ${P.name}`,width:560,body,actions:[{label:'Cancelar'},{label:'Abrir proyecto',primary:true,cb:async()=>{const rep=await qgsApply(P,QGS.files,{layouts:sLay.value});qgsReport(rep,P);onOpen&&onOpen(rep);}}]});}
+
+async function openQgisProject(files){ // files: todos los archivos elegidos (incluye el .qgz/.qgs)
+  files=[...files];const pf=files.find(f=>/\.(qgz|qgs)$/i.test(f.name));if(!pf){toast('Elige un archivo .qgz o .qgs','err');return;}
+  busy('Leyendo proyecto QGIS…');let P,extra;try{const r=await qgsLoadFile(pf);extra=r.extra;P=qparse(r.doc,pf.name);}catch(e){console.error(e);toast('No pude leer el proyecto: '+e.message,'err');return;}finally{busy(false);}
+  qgsDialog(P,[...files.filter(f=>f!==pf),...extra]);}
+function pickQgisProject(){const i=el('input',{type:'file',multiple:true,hidden:true});i.addEventListener('change',()=>{if(i.files.length)openQgisProject(i.files);});document.body.append(i);i.click();setTimeout(()=>i.remove(),60000);}
+
+/* ===== Compositor de mapas de GeoLab: página, mapa, título, leyenda, escala, norte, imagen, forma; exporta PNG / PDF ===== */
+const LAYOUTS=()=>S.layouts||(S.layouts=[]);
+const PAGES={A5:[148,210],A4:[210,297],A3:[297,420],Carta:[215.9,279.4],Oficio:[215.9,355.6]};
+const PT=25.4/72,PXMM=25.4/96;
+const mercX=(lng,z)=>(lng+180)/360*256*2**z;
+const mercY=(lat,z)=>{const s=Math.sin(lat*Math.PI/180);return(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*2**z;};
+const unmerc=(x,y,z)=>{const n=256*2**z;return[x/n*360-180,Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI];};
+function mapView(it,k){const W=it.w*k,H=it.h*k,lat=it.center[1],gm=it.scale/1000/k;
+  const z=Math.log2(156543.03392*Math.cos(lat*Math.PI/180)/gm),cx=mercX(it.center[0],z),cy=mercY(lat,z);
+  return{W,H,z,gm,ox:cx-W/2,oy:cy-H/2,P:(lng,la)=>[mercX(lng,z)-cx+W/2,mercY(la,z)-cy+H/2]};}
+const TILEC=new Map();const tileImg=u=>{if(!TILEC.has(u)){const p=loadImg(u);TILEC.set(u,p);if(TILEC.size>900)TILEC.delete(TILEC.keys().next().value);}return TILEC.get(u);};
+async function drawTilesV(g,v,tpl,{max=19,sub='abc',op=1}){
+  let tz=clamp(Math.round(v.z),0,max);let sc=2**(v.z-tz),ts=256*sc;
+  const rng=()=>{const x0=Math.floor(v.ox/ts),x1=Math.floor((v.ox+v.W)/ts),y0=Math.max(0,Math.floor(v.oy/ts)),y1=Math.min(2**tz-1,Math.floor((v.oy+v.H)/ts));return{x0,x1,y0,y1};};
+  let r=rng();while((r.x1-r.x0+1)*(r.y1-r.y0+1)>700&&tz>0){tz--;sc=2**(v.z-tz);ts=256*sc;r=rng();}
+  const n=2**tz,jobs=[];for(let x=r.x0;x<=r.x1;x++)for(let y=r.y0;y<=r.y1;y++){const xw=((x%n)+n)%n;
+    jobs.push(tileImg(tileSub(tpl,xw,y,tz,sub)).then(img=>{if(!img)return;g.globalAlpha=op;g.drawImage(img,x*ts-v.ox,y*ts-v.oy,ts+.7,ts+.7);g.globalAlpha=1;}));}
+  await Promise.all(jobs);}
+function pathV(g,geom,P){const ring=r=>{r.forEach((c,i)=>{const p=P(c[0],c[1]);i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);});};
+  const t=geom.type,c=geom.coordinates;if(t==='LineString')ring(c);else if(t==='MultiLineString')c.forEach(ring);else if(t==='Polygon')c.forEach(r=>{ring(r);g.closePath();});else if(t==='MultiPolygon')c.forEach(p=>p.forEach(r=>{ring(r);g.closePath();}));}
+function mapLayersFor(it){return it.layers&&it.layers.length?S.layers.filter(l=>it.layers.includes(l.name)):S.layers.filter(l=>l.visible);}
+async function drawMapItem(g,it,k){
+  const v=mapView(it,k),wk=k*PXMM;g.save();g.beginPath();g.rect(0,0,v.W,v.H);g.clip();g.fillStyle='#fff';g.fillRect(0,0,v.W,v.H);
+  if(it.base!==false){if(S.baseOn!==false){const b=BASEMAPS[S.basemap];if(b&&b.url){await drawTilesV(g,v,b.url,{max:b.max,sub:b.sub||'abc',op:S.baseOp??1});if(b.over)await drawTilesV(g,v,b.over,{max:18});}}
+    for(const ov of (S.overlays||[]))if(ov.visible&&ov.kind==='xyz')await drawTilesV(g,v,ov.url,{max:ov.opts?.max||19,sub:ov.opts?.sub||'abc',op:ov.opacity??1});}
+  const tl=unmerc(v.ox,v.oy,v.z),br=unmerc(v.ox+v.W,v.oy+v.H,v.z),bx=[Math.min(tl[0],br[0]),Math.min(tl[1],br[1]),Math.max(tl[0],br[0]),Math.max(tl[1],br[1])];
+  for(const l of [...mapLayersFor(it)].reverse()){if(l.gt==='none')continue;const keep=l.sel;l.sel=new Set();g.globalAlpha=l.opacity??1;
+    for(const f of l.fc.features){const geom=f.geometry;if(!geom)continue;const b=bboxOf(f);if(b&&(b[2]<bx[0]||b[0]>bx[2]||b[3]<bx[1]||b[1]>bx[3]))continue;const st=styleFor(l,f);if(!st.opacity&&!st.fillOpacity)continue;
+      if(geom.type==='Point'||geom.type==='MultiPoint'){const pts=geom.type==='Point'?[geom.coordinates]:geom.coordinates;for(const c of pts){const p=v.P(c[0],c[1]);g.beginPath();g.arc(p[0],p[1],st.radius*wk,0,7);g.globalAlpha=(l.opacity??1)*(st.fillOpacity||0);g.fillStyle=st.fillColor;g.fill();g.globalAlpha=l.opacity??1;if(st.weight>0){g.lineWidth=st.weight*wk;g.strokeStyle=st.color;g.stroke();}}continue;}
+      g.beginPath();pathV(g,geom,v.P);g.setLineDash(st.dashArray?String(st.dashArray).split(/[ ,]+/).map(x=>+x*wk):[]);g.lineJoin='round';g.lineCap='round';
+      if(geom.type.includes('Polygon')&&st.fillOpacity){g.globalAlpha=(l.opacity??1)*st.fillOpacity;g.fillStyle=st.fillColor;g.fill('evenodd');g.globalAlpha=l.opacity??1;}
+      if(st.weight>0){g.lineWidth=st.weight*wk;g.strokeStyle=st.color;g.stroke();}g.setLineDash([]);}
+    l.sel=keep;g.globalAlpha=1;
+    const lb=l.sym.label;if(lb&&lb.on&&lb.field){g.font=`600 ${lb.size*wk}px -apple-system,Helvetica,Arial,sans-serif`;g.textAlign='center';g.textBaseline='middle';let n=0;
+      for(const f of l.fc.features){if(n>2500)break;const val=f.properties?.[lb.field];if(val==null||val==='')continue;const pos=labelPos(f);const p=v.P(pos[0],pos[1]);if(p[0]<0||p[1]<0||p[0]>v.W||p[1]>v.H)continue;const t=String(typeof val==='number'?fmt(val,2):val);
+        if(lb.halo){g.lineWidth=3*wk;g.strokeStyle='#fff';g.lineJoin='round';g.strokeText(t,p[0],p[1]);}g.fillStyle=lb.color;g.fillText(t,p[0],p[1]);n++;}}}
+  g.restore();}
+function wrapLines(g,text,maxW){const out=[];for(const para of String(text).split('\n')){const words=para.split(' ');let line='';for(const w of words){const t=line?line+' '+w:w;if(g.measureText(t).width>maxW&&line){out.push(line);line=w;}else line=t;}out.push(line);}return out;}
+function drawLabelItem(g,it,k,W,H){const px=(it.size||12)*PT*k;g.font=`${it.italic?'italic ':''}${it.bold?'700':'400'} ${px}px Helvetica,Arial,sans-serif`;g.fillStyle=it.color||'#000';g.textBaseline='top';
+  const pad=1.2*k,lines=wrapLines(g,it.text||'',W-2*pad),lh=px*1.25,th=lines.length*lh;let y=it.valign==='middle'?(H-th)/2:it.valign==='bottom'?H-th-pad:pad;
+  g.textAlign=it.align==='center'?'center':it.align==='right'?'right':'left';const x=it.align==='center'?W/2:it.align==='right'?W-pad:pad;for(const ln of lines){g.fillText(ln,x,y);y+=lh;}}
+function swatch(g,gt,c,s,x,y,w,h,k,fo){g.save();if(gt==='line'){g.strokeStyle=s||c;g.lineWidth=Math.max(1,.5*k);g.beginPath();g.moveTo(x,y+h/2);g.lineTo(x+w,y+h/2);g.stroke();}
+  else if(gt==='point'){g.fillStyle=c;g.globalAlpha=fo??.9;g.beginPath();g.arc(x+w/2,y+h/2,Math.min(w,h)*.38,0,7);g.fill();g.globalAlpha=1;g.strokeStyle=s||'#555';g.lineWidth=Math.max(.8,.2*k);g.stroke();}
+  else{g.fillStyle=c;g.globalAlpha=fo??.6;g.fillRect(x,y,w,h);g.globalAlpha=1;g.strokeStyle=s||'#555';g.lineWidth=Math.max(.8,.25*k);g.strokeRect(x,y,w,h);}g.restore();}
+function legendRows(it,lay){const rows=[];const layers=(()=>{const m=lay.items.find(i=>i.id===it.map&&i.type==='map');return m?mapLayersFor(m):S.layers.filter(l=>l.visible);})();
+  for(const l of layers){if(l.gt==='none')continue;const lg=legendItems(l);if(lg&&lg.length){rows.push({h:l.name});for(const i of lg)rows.push({c:i.color,t:String(i.label??''),gt:l.gt,s:l.gt==='line'?i.color:shade(i.color,-.35),fo:l.sym.fillOp,ind:true});}
+    else rows.push({c:l.sym.fill,s:l.sym.stroke,t:l.name,gt:l.gt,fo:l.sym.fillOp});}
+  for(const ov of (S.overlays||[]))if(ov.visible)rows.push({t:ov.name+' (capa web)',none:true});return rows;}
+function drawLegendItem(g,it,k,lay,measureOnly){const fs=(it.size||9)*PT*k,sw=fs*1.9,gap=fs*.5,pad=fs*.8;const rows=legendRows(it,lay);
+  const ft=w=>`${w} ${fs}px Helvetica,Arial,sans-serif`;let wmax=0,y=pad;const items=[];
+  const meas=document.createElement('canvas').getContext('2d');
+  if(it.title){meas.font=ft('700');wmax=Math.max(wmax,meas.measureText(it.title).width);y+=fs*1.9;}
+  for(const r of rows){if(r.h){meas.font=ft('700');wmax=Math.max(wmax,meas.measureText(r.h).width);items.push({...r,y});y+=fs*1.55;}
+    else{meas.font=ft('400');wmax=Math.max(wmax,(r.none?0:sw+gap)+(r.ind?fs:0)+meas.measureText(r.t).width);items.push({...r,y});y+=fs*1.5;}}
+  const W=Math.ceil(wmax+2*pad),H=Math.ceil(y+pad*.2);if(measureOnly)return{W,H};
+  g.textBaseline='middle';let ty=pad;if(it.title){g.font=ft('700');g.fillStyle='#111';g.textAlign='left';g.fillText(it.title,pad,pad+fs*.8);}
+  for(const r of items){g.textAlign='left';if(r.h){g.font=ft('700');g.fillStyle='#111';g.fillText(r.h,pad,r.y+fs*.6);continue;}
+    const x0=pad+(r.ind?fs:0);if(!r.none)swatch(g,r.gt,r.c,r.s,x0,r.y+fs*.1,sw,fs*1.2,k,r.fo);g.font=ft('400');g.fillStyle='#111';g.fillText(r.t,x0+(r.none?0:sw+gap),r.y+fs*.7);}}
+function niceLen(maxM){const p=10**Math.floor(Math.log10(maxM));for(const t of [5,2,1])if(t*p<=maxM)return t*p;return p;}
+function drawScaleItem(g,it,k,lay,W,H){const m=lay.items.find(i=>i.id===it.map&&i.type==='map');if(!m){g.fillStyle='#8e8e93';g.font=`${3*k}px Helvetica`;g.fillText('Sin mapa',2,H/2);return;}
+  const gm=m.scale/1000/k,fs=Math.min(H*.32,3.2*k),segs=it.segments||2;const avail=W-8*k;let tot=niceLen(avail*gm*.92);let seg=tot/segs;
+  const pxTot=tot/gm,x0=(W-pxTot)/2,bh=Math.max(1.2*k,H*.18),by=H*.5;
+  g.fillStyle='#000';g.strokeStyle='#000';g.lineWidth=Math.max(1,.2*k);
+  for(let i=0;i<segs;i++){g.fillStyle=i%2?'#fff':'#000';g.fillRect(x0+i*pxTot/segs,by,pxTot/segs,bh);g.strokeRect(x0+i*pxTot/segs,by,pxTot/segs,bh);}
+  g.fillStyle=it.color||'#000';g.font=`${fs}px Helvetica,Arial,sans-serif`;g.textBaseline='bottom';g.textAlign='center';
+  const unit=tot>=1000?'km':'m',val=v=>unit==='km'?fmt(v/1000,2):fmt(v,0);
+  for(let i=0;i<=segs;i++)g.fillText(val(seg*i)+(i===segs?' '+unit:''),x0+i*pxTot/segs,by-fs*.25);
+  g.textBaseline='top';g.fillText('Escala 1:'+Math.round(m.scale).toLocaleString('es-CO'),W/2,by+bh+fs*.3);}
+function drawNorthItem(g,W,H,k){const s=Math.min(W,H),cx=W/2,top=H*.12,bot=H*.88,hw=s*.28;g.fillStyle='#111';g.beginPath();g.moveTo(cx,top+s*.12);g.lineTo(cx+hw,bot);g.lineTo(cx,bot-s*.2);g.lineTo(cx-hw,bot);g.closePath();g.fill();
+  g.fillStyle='#fff';g.beginPath();g.moveTo(cx,top+s*.12);g.lineTo(cx,bot-s*.2);g.lineTo(cx-hw,bot);g.closePath();g.fill();g.strokeStyle='#111';g.lineWidth=Math.max(1,.2*k);g.stroke();
+  g.fillStyle='#111';g.font=`700 ${s*.3}px Helvetica,Arial,sans-serif`;g.textAlign='center';g.textBaseline='top';g.fillText('N',cx,0);}
+const PICC=new Map();const picImg=src=>{if(!PICC.has(src))PICC.set(src,new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;}));return PICC.get(src);};
+async function renderItem(it,k,lay){
+  if(it.type==='legend'&&it.auto!==false){const m=drawLegendItem(null,it,k,lay,true);it.w=m.W/k;it.h=m.H/k;}
+  const W=Math.max(1,Math.round(it.w*k)),H=Math.max(1,Math.round(it.h*k)),cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  if(it.bg){g.fillStyle=it.bg;g.fillRect(0,0,W,H);}
+  try{switch(it.type){
+    case'map':await drawMapItem(g,it,k);break;
+    case'label':drawLabelItem(g,it,k,W,H);break;
+    case'legend':drawLegendItem(g,it,k,lay,false);break;
+    case'scalebar':drawScaleItem(g,it,k,lay,W,H);break;
+    case'north':drawNorthItem(g,W,H,k);break;
+    case'picture':{const im=it.src?await picImg(it.src):null;if(im){const r=Math.min(W/im.width,H/im.height),w=im.width*r,h=im.height*r;g.drawImage(im,(W-w)/2,(H-h)/2,w,h);}else{g.fillStyle='#e5e5ea';g.fillRect(0,0,W,H);g.fillStyle='#8e8e93';g.font=`${3*k}px Helvetica`;g.textAlign='center';g.fillText('Imagen',W/2,H/2);}break;}
+    case'shape':{g.globalAlpha=it.fillOp??1;g.fillStyle=it.fill||'#fff';const sw=(it.sw??.3)*k;g.beginPath();if(it.shape==='ellipse')g.ellipse(W/2,H/2,W/2-sw/2,H/2-sw/2,0,0,7);else g.rect(sw/2,sw/2,W-sw,H-sw);g.fill();g.globalAlpha=1;if(sw>0){g.strokeStyle=it.stroke||'#000';g.lineWidth=sw;g.stroke();}break;}
+  }}catch(e){console.error('item',it.type,e);}
+  if(it.frame){const lw=Math.max(1,.3*k);g.strokeStyle='#000';g.lineWidth=lw;g.strokeRect(lw/2,lw/2,W-lw,H-lw);}
+  return cv;}
+
+/* ---------- exportación ---------- */
+function pdfFromJpeg(jpg,w,h,wmm,hmm){const pw=(wmm*72/25.4).toFixed(2),ph=(hmm*72/25.4).toFixed(2),enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const push=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);len+=u.length;};
+  const obj=(n,fn)=>{offs[n]=len;push(`${n} 0 obj\n`);fn();push('\nendobj\n');};
+  push('%PDF-1.4\n');obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));obj(2,()=>push('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+  obj(3,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
+  obj(4,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);push(jpg);push('\nendstream');});
+  const cs=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;obj(5,()=>push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+  const xr=len;push('xref\n0 6\n0000000000 65535 f \n'+[1,2,3,4,5].map(n=>String(offs[n]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(parts,{type:'application/pdf'});}
+async function renderPage(lay,dpi){let k=dpi/25.4;const px=lay.page.w*lay.page.h*k*k;if(px>15.5e6)k*=Math.sqrt(15.5e6/px);
+  const cv=document.createElement('canvas');cv.width=Math.round(lay.page.w*k);cv.height=Math.round(lay.page.h*k);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
+  for(const it of lay.items){const c=await renderItem(it,k,lay);g.drawImage(c,Math.round(it.x*k),Math.round(it.y*k),c.width,c.height);}return{cv,dpi:Math.round(k*25.4)};}
+async function exportLayout(lay,fmt,dpi){busy('Generando '+(fmt==='pdf'?'PDF':'imagen')+'…');await sleep(30);
+  try{const{cv,dpi:real}=await renderPage(lay,dpi);const nm=(lay.name||'composicion').replace(/[^\p{L}\p{N} ._()-]/gu,'_');
+    if(fmt==='pdf'){const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));const jpg=new Uint8Array(await b.arrayBuffer());saveFile(pdfFromJpeg(jpg,cv.width,cv.height,lay.page.w,lay.page.h),nm+'.pdf');}
+    else{const b=await new Promise(r=>cv.toBlob(r,'image/png'));saveFile(b,nm+'.png');}
+    if(real<dpi-5)toast(`Resolución reducida a ${real} ppp por el límite de memoria del dispositivo`);}
+  catch(e){console.error(e);toast('No pude exportar: '+e.message+'. Si el mapa base no sale, prueba sin él.','err');}finally{busy(false);}}
+
+/* ---------- composición por defecto ---------- */
+function viewScaleFor(w,h){const b=map.getBounds(),c=b.getCenter(),dx=turf.distance(turf.point([b.getWest(),c.lat]),turf.point([b.getEast(),c.lat]),{units:'meters'}),dy=turf.distance(turf.point([c.lng,b.getSouth()]),turf.point([c.lng,b.getNorth()]),{units:'meters'});
+  return Math.max(dx/(w/1000),dy/(h/1000))*1.04;}
+function newLayout(name,orient='landscape'){
+  const [a,b]=PAGES.A4;const W=orient==='landscape'?b:a,H=orient==='landscape'?a:b;const c=map.getCenter();
+  const mapId=uid(),mw=orient==='landscape'?W-80:W-20,mh=orient==='landscape'?H-46:H-110;
+  const crs=`Sistema de coordenadas del proyecto: ${crsInfo(S.projCrs)?.short||S.projCrs} (${S.projCrs}).`;
+  const L={id:uid(),name:name||`Composición ${LAYOUTS().length+1}`,page:{w:W,h:H},items:[
+    {id:uid(),type:'label',x:10,y:8,w:W-20,h:13,text:S.projName&&S.projName!=='Proyecto sin título'?S.projName:'Mapa',size:22,bold:true,align:'center',valign:'middle',color:'#111111'},
+    {id:mapId,type:'map',x:10,y:24,w:mw,h:mh,frame:true,center:[c.lng,c.lat],scale:viewScaleFor(mw,mh),base:true,layers:null},
+    {id:uid(),type:'legend',x:orient==='landscape'?W-66:10,y:orient==='landscape'?24:24+mh+4,w:56,h:60,title:'Leyenda',size:9,frame:true,bg:'#ffffff',map:mapId},
+    {id:uid(),type:'scalebar',x:14,y:24+mh-14,w:72,h:11,map:mapId,bg:'#ffffff',segments:2},
+    {id:uid(),type:'north',x:10+mw-17,y:28,w:12,h:15,map:mapId,bg:null},
+    {id:uid(),type:'label',x:10,y:H-14,w:W-20,h:10,text:`Fuente: elaboración propia con GeoLab. ${(()=>{const b=BASEMAPS[S.basemap];return b&&b.attr?'Mapa base: '+b.attr+'. ':'';})()}${crs}`,size:7.5,align:'left',valign:'middle',color:'#333333'}]};
+  return L;}
+
+/* ---------- interfaz ---------- */
+const CMP={lay:null,sel:null,k:3,zoom:1,tool:'move',root:null,nodes:{}};
+function openComposer(id){
+  if(CMP.root){CMP.root.remove();CMP.root=null;}
+  const list=LAYOUTS();let lay=list.find(l=>l.id===id)||list[0];if(!lay){lay=newLayout();list.push(lay);}
+  CMP.lay=lay;CMP.sel=null;CMP.zoom=1;CMP.tool='move';
+  const top=el('div',{class:'cmp-top'}),stage=el('div',{class:'cmp-stage'}),side=el('div',{class:'cmp-side'}),page=el('div',{class:'cmp-page'});stage.append(page);
+  const root=el('div',{class:'cmp'},top,el('div',{class:'cmp-body'},stage,side));document.body.append(root);CMP.root=root;CMP.top=top;CMP.stage=stage;CMP.side=side;CMP.page=page;
+  cmpTop();cmpFit();cmpLayout(true);cmpSide();
+  page.addEventListener('pointerdown',e=>{if(e.target===page)cmpSelect(null);});
+  CMP.ro=new ResizeObserver(()=>{clearTimeout(CMP.rt);CMP.rt=setTimeout(()=>{const o=CMP.fitK;cmpFit();if(Math.abs(o-CMP.fitK)>.01)cmpLayout(true);},120);});CMP.ro.observe(stage);
+  CMP.key=e=>{if(!CMP.root||document.querySelector('.sheet-bd'))return;if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;const it=cmpItem();if(!it)return;
+    if(e.key==='Delete'||e.key==='Backspace'){cmpDelete();e.preventDefault();}
+    const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d){const s=e.shiftKey?5:1;it.x+=d[0]*s;it.y+=d[1]*s;cmpPlace(it);cmpSide();e.preventDefault();}};
+  document.addEventListener('keydown',CMP.key);}
+function closeComposer(){document.removeEventListener('keydown',CMP.key);CMP.ro&&CMP.ro.disconnect();CMP.root&&CMP.root.remove();CMP.root=null;renderLayers&&0;}
+const cmpItem=()=>CMP.lay.items.find(i=>i.id===CMP.sel)||null;
+function cmpFit(){const r=CMP.stage.getBoundingClientRect();CMP.fitK=Math.max(.5,Math.min((r.width-40)/CMP.lay.page.w,(r.height-40)/CMP.lay.page.h));CMP.k=CMP.fitK*CMP.zoom;}
+function cmpTop(){const t=CMP.top;t.innerHTML='';const lays=LAYOUTS();
+  const sel=selIn(lays.map(l=>[l.id,l.name]),CMP.lay.id,v=>openComposer(v));sel.style.maxWidth='200px';
+  const pageSel=selIn([...Object.keys(PAGES).map(k=>[k,k]),['custom','Personalizado']],(()=>{const[a,b]=[Math.min(CMP.lay.page.w,CMP.lay.page.h),Math.max(CMP.lay.page.w,CMP.lay.page.h)];return Object.entries(PAGES).find(([,v])=>Math.abs(v[0]-a)<.5&&Math.abs(v[1]-b)<.5)?.[0]||'custom';})(),v=>{if(v==='custom')return;const[a,b]=PAGES[v],land=CMP.lay.page.w>=CMP.lay.page.h;CMP.lay.page={w:land?b:a,h:land?a:b};cmpFit();cmpLayout(true);});
+  const B=(txt,fn,cls)=>el('button',{class:'btn '+(cls||''),onclick:fn},txt);
+  t.append(B('✕ Cerrar',closeComposer),el('b',{style:'margin:0 6px'},'Composición'),sel,
+    B('＋',()=>{const l=newLayout();LAYOUTS().push(l);openComposer(l.id);}),B('Duplicar',()=>{const l=JSON.parse(JSON.stringify(CMP.lay));l.id=uid();l.name+=' (copia)';const mp={};l.items.forEach(i=>{const n=uid();mp[i.id]=n;i.id=n;});l.items.forEach(i=>{if(i.map)i.map=mp[i.map]||null;});LAYOUTS().push(l);openComposer(l.id);}),
+    B('Renombrar',()=>{const i=el('input',{type:'text',value:CMP.lay.name,style:'width:100%'});sheet({title:'Renombrar composición',width:380,body:i,actions:[{label:'Cancelar'},{label:'Aceptar',primary:true,cb:()=>{CMP.lay.name=i.value.trim()||CMP.lay.name;cmpTop();}}]});}),
+    B('Eliminar',()=>confirmSheet('Eliminar composición',`¿Eliminar «${CMP.lay.name}»?`,()=>{S.layouts=LAYOUTS().filter(l=>l!==CMP.lay);if(S.layouts.length)openComposer(S.layouts[0].id);else closeComposer();},true)),
+    el('span',{class:'cmp-sp'}),pageSel,B(CMP.lay.page.w>=CMP.lay.page.h?'Horizontal':'Vertical',()=>{const p=CMP.lay.page;CMP.lay.page={w:p.h,h:p.w};cmpFit();cmpLayout(true);cmpTop();}),
+    B('Añadir ▾',e=>popMenu(e.currentTarget,[{label:'Mapa',cb:()=>cmpAdd('map')},{label:'Texto',cb:()=>cmpAdd('label')},{label:'Leyenda',cb:()=>cmpAdd('legend')},{label:'Barra de escala',cb:()=>cmpAdd('scalebar')},{label:'Flecha norte',cb:()=>cmpAdd('north')},{label:'Imagen / logo…',cb:()=>cmpAdd('picture')},{label:'Rectángulo',cb:()=>cmpAdd('shape')},{label:'Elipse',cb:()=>cmpAdd('shape',{shape:'ellipse'})}])),
+    B('−',()=>{CMP.zoom=Math.max(.4,CMP.zoom/1.25);cmpFit();cmpLayout(true);}),B('＋ ',()=>{CMP.zoom=Math.min(4,CMP.zoom*1.25);cmpFit();cmpLayout(true);}),
+    B('Exportar ▾',e=>popMenu(e.currentTarget,[{label:'PNG · 150 ppp',cb:()=>exportLayout(CMP.lay,'png',150)},{label:'PNG · 300 ppp (impresión)',cb:()=>exportLayout(CMP.lay,'png',300)},{label:'PDF · 200 ppp',cb:()=>exportLayout(CMP.lay,'pdf',200)},{label:'PDF · 300 ppp',cb:()=>exportLayout(CMP.lay,'pdf',300)}]),'primary'));}
+function cmpAdd(type,extra){const L=CMP.lay,p=L.page,id=uid();const maps=L.items.filter(i=>i.type==='map'),mid=maps[maps.length-1]?.id||null;const c=map.getCenter();
+  const D={map:{w:p.w/2,h:p.h/2,center:[c.lng,c.lat],scale:0,base:true,frame:true},label:{w:80,h:12,text:'Texto',size:14,bold:false,align:'left',valign:'top',color:'#111111'},legend:{w:50,h:50,title:'Leyenda',size:9,frame:true,bg:'#ffffff',map:mid},scalebar:{w:70,h:11,map:mid,segments:2,bg:'#ffffff'},north:{w:12,h:15,map:mid},picture:{w:40,h:30,src:null},shape:{w:50,h:30,shape:'rect',fill:'#ffffff',fillOp:1,stroke:'#000000',sw:.3}}[type];
+  const it={id,type,x:p.w*.1,y:p.h*.1,...D,...(extra||{})};if(type==='map')it.scale=viewScaleFor(it.w,it.h);L.items.push(it);
+  if(type==='picture'){cmpPickImage(it,()=>{cmpLayout(false);cmpSelect(id);});}cmpLayout(false);cmpSelect(id);}
+function cmpPickImage(it,done){const i=el('input',{type:'file',accept:'image/*',hidden:true});i.addEventListener('change',()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=1600,s=Math.min(1,m/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);it.src=cv.toDataURL(/png|svg|gif/i.test(f.type)?'image/png':'image/jpeg',.9);it.h=it.w*cv.height/cv.width;done&&done();};im.src=r.result;};r.readAsDataURL(f);});document.body.append(i);i.click();setTimeout(()=>i.remove(),60000);}
+function cmpPlace(it){const n=CMP.nodes[it.id];if(!n)return;const k=CMP.k;n.style.left=it.x*k+'px';n.style.top=it.y*k+'px';n.style.width=it.w*k+'px';n.style.height=it.h*k+'px';cmpSelBox();}
+async function cmpDraw(it){const n=CMP.nodes[it.id];if(!n)return;const rk=CMP.k*Math.min(window.devicePixelRatio||1,2);const tk=(n._tk=(n._tk||0)+1);
+  n.classList.add('loading');const cv=await renderItem(it,rk,CMP.lay);if(n._tk!==tk||!CMP.root)return;n.classList.remove('loading');
+  if(it.type==='legend'&&it.auto!==false)cmpPlace(it);cv.style.cssText='width:100%;height:100%;display:block;pointer-events:none';n.querySelector('canvas')?.remove();n.prepend(cv);}
+function cmpLayout(redraw){const p=CMP.page,k=CMP.k,L=CMP.lay;p.style.width=L.page.w*k+'px';p.style.height=L.page.h*k+'px';
+  const keep=new Set(L.items.map(i=>i.id));for(const id of Object.keys(CMP.nodes))if(!keep.has(id)){CMP.nodes[id].remove();delete CMP.nodes[id];}
+  L.items.forEach((it,i)=>{let n=CMP.nodes[it.id];if(!n){n=el('div',{class:'cit'});n.addEventListener('pointerdown',e=>cmpDown(e,it));CMP.nodes[it.id]=n;p.append(n);redraw=redraw||'new';it._new=true;}
+    n.style.zIndex=i+1;cmpPlace(it);if(redraw===true||it._new){delete it._new;cmpDraw(it);}});
+  if(!CMP.selBox){CMP.selBox=el('div',{class:'csel'},...['nw','ne','sw','se'].map(h=>el('i',{class:'h '+h,'data-h':h})));CMP.selBox.addEventListener('pointerdown',e=>{const h=e.target.dataset?.h;if(h)cmpResize(e,h);});}
+  p.append(CMP.selBox);cmpSelBox();}
+function cmpSelBox(){const b=CMP.selBox,it=cmpItem();if(!b)return;if(!it){b.style.display='none';return;}const k=CMP.k;b.style.display='block';b.style.left=it.x*k+'px';b.style.top=it.y*k+'px';b.style.width=it.w*k+'px';b.style.height=it.h*k+'px';CMP.page.append(b);}
+function cmpSelect(id){CMP.sel=id;cmpSelBox();cmpSide();}
+function cmpDown(e,it){e.stopPropagation();if(CMP.sel!==it.id)cmpSelect(it.id);const n=CMP.nodes[it.id],k=CMP.k;
+  if(CMP.tool==='content'&&it.type==='map'){e.preventDefault();const v0=mapView(it,k),sx=e.clientX,sy=e.clientY,cv=n.querySelector('canvas');n.setPointerCapture(e.pointerId);
+    const mv=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;if(cv)cv.style.transform=`translate(${dx}px,${dy}px)`;n.classList.add('panning');};
+    const up=ev=>{n.removeEventListener('pointermove',mv);n.removeEventListener('pointerup',up);n.classList.remove('panning');const dx=ev.clientX-sx,dy=ev.clientY-sy;
+      if(Math.abs(dx)+Math.abs(dy)>2){it.center=unmerc(v0.ox+v0.W/2-dx,v0.oy+v0.H/2-dy,v0.z);}if(cv)cv.style.transform='';cmpDraw(it);cmpSide();};
+    n.addEventListener('pointermove',mv);n.addEventListener('pointerup',up);return;}
+  e.preventDefault();const sx=e.clientX,sy=e.clientY,x0=it.x,y0=it.y;n.setPointerCapture(e.pointerId);
+  const mv=ev=>{it.x=Math.round((x0+(ev.clientX-sx)/k)*2)/2;it.y=Math.round((y0+(ev.clientY-sy)/k)*2)/2;cmpPlace(it);};
+  const up=()=>{n.removeEventListener('pointermove',mv);n.removeEventListener('pointerup',up);cmpSide();};n.addEventListener('pointermove',mv);n.addEventListener('pointerup',up);}
+function cmpResize(e,h){e.stopPropagation();e.preventDefault();const it=cmpItem(),k=CMP.k,sx=e.clientX,sy=e.clientY,o={x:it.x,y:it.y,w:it.w,h:it.h},b=CMP.selBox;b.setPointerCapture(e.pointerId);
+  const mv=ev=>{const dx=(ev.clientX-sx)/k,dy=(ev.clientY-sy)/k;let{x,y,w,h:hh}=o;if(h.includes('e'))w=Math.max(5,o.w+dx);if(h.includes('w')){w=Math.max(5,o.w-dx);x=o.x+o.w-w;}if(h.includes('s'))hh=Math.max(4,o.h+dy);if(h.includes('n')){hh=Math.max(4,o.h-dy);y=o.y+o.h-hh;}
+    if(it.type==='north'||it.type==='picture'&&it.src){/* proporción libre */}it.x=Math.round(x*2)/2;it.y=Math.round(y*2)/2;it.w=Math.round(w*2)/2;it.h=Math.round(hh*2)/2;cmpPlace(it);};
+  const up=()=>{b.removeEventListener('pointermove',mv);b.removeEventListener('pointerup',up);cmpDraw(it);cmpSide();};b.addEventListener('pointermove',mv);b.addEventListener('pointerup',up);}
+function cmpDelete(){const it=cmpItem();if(!it)return;CMP.lay.items=CMP.lay.items.filter(i=>i!==it);CMP.lay.items.forEach(i=>{if(i.map===it.id)i.map=null;});CMP.sel=null;cmpLayout(false);cmpSide();}
+function cmpSide(){const s=CMP.side;s.innerHTML='';const it=cmpItem();
+  if(!it){s.append(el('div',{class:'cmp-h'},'Composición'),el('p',{class:'muted',style:'font-size:12.5px'},'Toca un elemento de la página para editarlo, arrástralo para moverlo y usa las esquinas para cambiar su tamaño. Con «Añadir» insertas mapa, texto, leyenda, escala, norte, imagen o formas.'),
+    el('div',{class:'form'},el('div',{class:'frow'},el('label',{},'Tamaño de página (mm)'),el('div',{class:'inl'},numF(CMP.lay.page.w,v=>{CMP.lay.page.w=v;cmpFit();cmpLayout(true);cmpTop();}),numF(CMP.lay.page.h,v=>{CMP.lay.page.h=v;cmpFit();cmpLayout(true);cmpTop();})))));return;}
+  const NAMES={map:'Mapa',label:'Texto',legend:'Leyenda',scalebar:'Barra de escala',north:'Flecha norte',picture:'Imagen',shape:'Forma'};
+  const redraw=()=>{cmpDraw(it);},place=()=>{cmpPlace(it);cmpDraw(it);};
+  const F=(l,c)=>el('div',{class:'frow'},el('label',{},l),c),sw=(l,v,fn)=>el('div',{class:'frow'},el('div',{class:'inl',style:'justify-content:space-between'},el('span',{style:'font-weight:600;font-size:12.5px'},l),switchEl(v,fn)));
+  const f=el('div',{class:'form'});s.append(el('div',{class:'cmp-h'},NAMES[it.type]),f);
+  f.append(F('Posición y tamaño (mm)',el('div',{class:'inl4'},numF(it.x,v=>{it.x=v;cmpPlace(it);}),numF(it.y,v=>{it.y=v;cmpPlace(it);}),numF(it.w,v=>{it.w=Math.max(3,v);place();}),numF(it.h,v=>{it.h=Math.max(3,v);place();}))));
+  if(it.type==='map'){
+    f.append(F('Escala 1:',numF(Math.round(it.scale),v=>{it.scale=Math.max(1,v);redraw();},1)),
+      el('div',{class:'inl'},el('button',{class:'btn',onclick:()=>{it.scale/=1.5;cmpSide();redraw();}},'＋ Acercar'),el('button',{class:'btn',onclick:()=>{it.scale*=1.5;cmpSide();redraw();}},'− Alejar')),
+      el('button',{class:'btn',onclick:()=>{const c=map.getCenter();it.center=[c.lng,c.lat];it.scale=viewScaleFor(it.w,it.h);cmpSide();redraw();}},'Usar la vista actual del mapa'),
+      el('button',{class:'btn',onclick:()=>{const vis=S.layers.filter(l=>l.visible&&l.gt!=='none');let b=null;for(const l of vis){const x=layerBounds(l);if(x)b=b?b.extend(x):x;}if(!b)return toast('No hay capas visibles','err');const c=b.getCenter();it.center=[c.lng,c.lat];const dx=turf.distance(turf.point([b.getWest(),c.lat]),turf.point([b.getEast(),c.lat]),{units:'meters'}),dy=turf.distance(turf.point([c.lng,b.getSouth()]),turf.point([c.lng,b.getNorth()]),{units:'meters'});it.scale=Math.max(dx/(it.w/1000),dy/(it.h/1000))*1.1||it.scale;cmpSide();redraw();}},'Ajustar a las capas visibles'),
+      sw('Mover el contenido del mapa (arrastrar)',CMP.tool==='content',v=>{CMP.tool=v?'content':'move';CMP.page.classList.toggle('content',v);}),
+      sw('Mapa base y capas web',it.base!==false,v=>{it.base=v;redraw();}),
+      sw('Solo capas elegidas',!!(it.layers&&it.layers.length),v=>{it.layers=v?S.layers.filter(l=>l.visible).map(l=>l.name):null;redraw();cmpSide();}));
+    if(it.layers&&it.layers.length){const box=el('div',{class:'cmp-lays'});for(const l of S.layers){const cb=el('input',{type:'checkbox'});cb.checked=it.layers.includes(l.name);cb.addEventListener('change',()=>{it.layers=S.layers.filter(x=>(x.name===l.name?cb.checked:it.layers.includes(x.name))).map(x=>x.name);redraw();});box.append(el('label',{class:'inl'},cb,el('span',{},l.name)));}f.append(box);}
+  }
+  if(it.type==='label'){const ta=el('textarea',{rows:4,style:'width:100%'},it.text||'');ta.addEventListener('input',()=>{it.text=ta.value;redrawDeb(it);});
+    f.append(F('Texto',ta),F('Tamaño (pt)',numF(it.size||12,v=>{it.size=v;redraw();},.5)),sw('Negrita',!!it.bold,v=>{it.bold=v;redraw();}),sw('Cursiva',!!it.italic,v=>{it.italic=v;redraw();}),F('Color',colF(it.color||'#000000',v=>{it.color=v;redraw();})),
+      F('Alineación',selIn([['left','Izquierda'],['center','Centro'],['right','Derecha']],it.align||'left',v=>{it.align=v;redraw();})),F('Vertical',selIn([['top','Arriba'],['middle','Centro'],['bottom','Abajo']],it.valign||'top',v=>{it.valign=v;redraw();})));}
+  if(it.type==='legend'){const ti=el('input',{type:'text',value:it.title||'',style:'width:100%'});ti.addEventListener('input',()=>{it.title=ti.value;redrawDeb(it);});
+    f.append(F('Título',ti),F('Tamaño de letra (pt)',numF(it.size||9,v=>{it.size=v;redraw();},.5)),F('Mapa asociado',mapSel(it,redraw)),sw('Ajustar tamaño automáticamente',it.auto!==false,v=>{it.auto=v;redraw();}));}
+  if(it.type==='scalebar')f.append(F('Mapa asociado',mapSel(it,redraw)),F('Segmentos',numF(it.segments||2,v=>{it.segments=clamp(Math.round(v),1,6);redraw();},1)));
+  if(it.type==='north')f.append(F('Mapa asociado',mapSel(it,redraw)));
+  if(it.type==='picture')f.append(el('button',{class:'btn',onclick:()=>cmpPickImage(it,()=>{cmpPlace(it);cmpDraw(it);cmpSide();})},'Elegir imagen…'));
+  if(it.type==='shape')f.append(F('Forma',selIn([['rect','Rectángulo'],['ellipse','Elipse']],it.shape||'rect',v=>{it.shape=v;redraw();})),F('Relleno',colF(it.fill||'#ffffff',v=>{it.fill=v;redraw();})),F('Opacidad del relleno',rangeIn(it.fillOp??1,0,1,.05,v=>{it.fillOp=v;redrawDeb(it);})),F('Línea',colF(it.stroke||'#000000',v=>{it.stroke=v;redraw();})),F('Grosor de línea (mm)',numF(it.sw??.3,v=>{it.sw=v;redraw();},.1)));
+  if(it.type!=='shape')f.append(sw('Marco',!!it.frame,v=>{it.frame=v;redraw();}),sw('Fondo blanco',!!it.bg,v=>{it.bg=v?'#ffffff':null;redraw();}));
+  f.append(el('div',{class:'inl'},el('button',{class:'btn',onclick:()=>{const i=CMP.lay.items.indexOf(it);CMP.lay.items.splice(i,1);CMP.lay.items.push(it);cmpLayout(false);}},'Al frente'),el('button',{class:'btn',onclick:()=>{const i=CMP.lay.items.indexOf(it);CMP.lay.items.splice(i,1);CMP.lay.items.unshift(it);cmpLayout(false);}},'Al fondo')),
+    el('div',{class:'inl'},el('button',{class:'btn',onclick:()=>{const c=JSON.parse(JSON.stringify(it));c.id=uid();c.x+=5;c.y+=5;CMP.lay.items.push(c);cmpLayout(false);cmpSelect(c.id);}},'Duplicar'),el('button',{class:'btn danger',onclick:cmpDelete},'Eliminar')));}
+let _rd;const redrawDeb=it=>{clearTimeout(_rd);_rd=setTimeout(()=>cmpDraw(it),250);};
+function numF(v,on,step=.5){const i=el('input',{type:'number',value:Math.round(v*100)/100,step,style:'width:100%;min-width:0'});i.addEventListener('change',()=>{const n=parseFloat(i.value);if(!isNaN(n))on(n);});return i;}
+function colF(v,on){const i=el('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(v)?v:'#000000',style:'width:100%;height:32px'});i.addEventListener('input',()=>on(i.value));return i;}
+function mapSel(it,redraw){return selIn([['','(ninguno)'],...CMP.lay.items.filter(i=>i.type==='map').map((m,i)=>[m.id,'Mapa '+(i+1)])],it.map||'',v=>{it.map=v||null;redraw();});}
+
+/* ===== Formato propio .geolab (zip) y conector «Subir a Felt» ===== */
+async function geolabBlob(){
+  const j=projectJSON();const zip=new JSZip();const layers=[];
+  j.layers.forEach((l,i)=>{const path=`layers/${String(i+1).padStart(3,'0')}.geojson`;zip.file(path,JSON.stringify({type:'FeatureCollection',features:l.features}));layers.push({name:l.name,crs:l.crs,visible:l.visible,opacity:l.opacity,sym:l.sym,file:path,count:l.features.length});});
+  const meta={...j,app:'geolab',v:2,format:'geolab-zip',saved:new Date().toISOString(),layers};
+  zip.file('geolab.json',JSON.stringify(meta));
+  zip.file('LEEME.txt','Proyecto de GeoLab (by Karen C Peláez).\nEs un archivo ZIP con geolab.json (proyecto, simbología, composiciones, modelos) y layers/*.geojson (datos).\nÁbrelo con GeoLab o descomprímelo para recuperar los GeoJSON.\n');
+  return zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6},mimeType:'application/octet-stream'});}
+async function saveGeolab(){busy('Guardando proyecto…');await sleep(20);
+  try{const b=await geolabBlob();saveFile(b,(S.projName||'proyecto').replace(/[^\p{L}\p{N} _-]/gu,'_')+'.geolab');}catch(e){console.error(e);toast('No pude guardar: '+e.message,'err');}finally{busy(false);}}
+async function openGeolabFile(f){busy('Abriendo proyecto…');let j;
+  try{const zip=await JSZip.loadAsync(await readBuf(f));const m=zip.file('geolab.json');if(!m)throw new Error('No es un proyecto de GeoLab');j=JSON.parse(await m.async('string'));
+    for(const l of j.layers){const z=zip.file(l.file);l.features=z?JSON.parse(await z.async('string')).features:[];}}
+  catch(e){busy(false);console.error(e);toast('No pude abrir el proyecto: '+e.message,'err');return;}busy(false);return openProjectData(j);}
+async function openProjectData(j){
+  if(S.layers.length)await new Promise(res=>confirmSheet('Abrir proyecto','Se cerrarán las capas del proyecto actual.',()=>res(true),false));
+  [...S.layers].forEach(removeLayer);(S.overlays||[]).slice().forEach(removeOverlay);loadProject(j);}
+
+/* ---------- Felt ---------- */
+const FELT={tok:'',url:'https://felt.com/api/v2'};
+try{FELT.tok=JSON.parse(localStorage.getItem('gl_felt')||'{}').tok||'';}catch(e){}
+async function feltApi(path,{method='GET',body,tok}={}){
+  const r=await fetch(FELT.url+path,{method,headers:{Authorization:'Bearer '+tok,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+  let j=null;try{j=await r.json();}catch(e){}
+  if(!r.ok){const m=j?.errors?.[0]?.detail||j?.errors?.[0]?.title||r.statusText||'error';throw Object.assign(new Error(`Felt (${r.status}): ${m}`),{status:r.status});}return j;}
+function feltStyle(l){
+  const s=l.sym,gt=l.gt,lbl=s.label&&s.label.on&&s.label.field?{labelAttribute:[s.label.field]}:{};
+  const op=clamp(s.fillOp??.7,0,1),sw=Math.max(.5,s.width||1);
+  const paint=color=>gt==='line'?{color,size:sw,opacity:1}:gt==='point'?{color,size:(s.radius||6)*2,opacity:op,strokeColor:s.stroke||'auto',strokeWidth:Math.min(sw,4)}:{color,opacity:op,strokeColor:s.stroke||'auto',strokeWidth:sw};
+  const sample=l.fc.features.find(f=>f.properties&&f.properties[s.cat?.field||s.grad?.field]!=null);
+  if(s.type==='cat'&&s.cat.field&&s.cat.items.length){const its=s.cat.items.filter(i=>i.on!==false&&i.v!=='');
+    if(its.length){const num=sample&&typeof sample.properties[s.cat.field]==='number';return{version:'2.3.1',type:'categorical',config:{categoricalAttribute:s.cat.field,categories:its.map(i=>num&&!isNaN(+i.v)?+i.v:i.v),showOther:s.cat.other!==false,...lbl},paint:paint(its.map(i=>i.color)),legend:{}};}}
+  if(s.type==='grad'&&s.grad.field&&s.grad.items.length>1){const it=s.grad.items;return{version:'2.3.1',type:'numeric',config:{numericAttribute:s.grad.field,steps:[it[0].min,...it.map(i=>i.max)],...lbl},paint:paint(it.map(i=>i.color)),legend:{}};}
+  return{version:'2.3.1',type:'simple',config:lbl,paint:paint(gt==='line'?s.stroke:s.fill),legend:{}};}
+const feltFC=l=>({type:'FeatureCollection',features:l.fc.features.filter(f=>f.geometry).map(f=>({type:'Feature',properties:f.properties||{},geometry:f.geometry}))});
+async function feltUploadLayer(tok,mapId,l,withStyle){
+  const blob=new Blob([JSON.stringify(feltFC(l))],{type:'application/geo+json'});
+  const up=await feltApi(`/maps/${mapId}/upload`,{method:'POST',tok,body:{name:l.name}});
+  const fd=new FormData();for(const[k,v] of Object.entries(up.presigned_attributes||{}))fd.append(k,v);fd.append('file',blob,(l.name.replace(/[^\w.-]+/g,'_')||'capa')+'.geojson');
+  let r;try{r=await fetch(up.url,{method:'POST',body:fd});}catch(e){throw Object.assign(new Error('El navegador bloqueó la subida directa del archivo (CORS)'),{cors:true});}
+  if(!(r.status===204||r.ok))throw new Error(`La subida del archivo falló (${r.status})`);
+  let fin=null;for(let i=0;i<80;i++){await sleep(1500);const st=await feltApi(`/maps/${mapId}/layers/${up.layer_id}`,{tok});if(st.status==='completed'){fin=st;break;}if(st.status==='failed')throw new Error(`Felt no pudo procesar «${l.name}»`);}
+  if(!fin)throw new Error(`Felt tardó demasiado procesando «${l.name}»`);
+  let styled=false;if(withStyle){try{await feltApi(`/maps/${mapId}/layers/${up.layer_id}/update_style`,{method:'POST',tok,body:{style:feltStyle(l)}});styled=true;}catch(e){console.warn('estilo Felt',e);}}
+  return{id:up.layer_id,styled};}
+function feltMapId(u){const m=String(u||'').trim().match(/([A-Za-z0-9]{18,})\/?(?:[?#].*)?$/);return m?m[1]:null;}
+function openFelt(){
+  const vec=S.layers.filter(l=>l.gt!=='none'&&l.fc.features.some(f=>f.geometry));if(!vec.length){toast('Abre alguna capa con geometría primero','err');return;}
+  const tok=el('input',{type:'password',value:FELT.tok,placeholder:'felt_pat_…',style:'width:100%',autocomplete:'off'});
+  const rem=switchEl(!!FELT.tok);
+  const mode=selIn([['new','Crear un mapa nuevo en Felt'],['old','Añadir a un mapa existente']],'new',v=>{tIn.parentElement.style.display=v==='new'?'':'none';uIn.parentElement.style.display=v==='old'?'':'none';});
+  const tIn=el('input',{type:'text',value:S.projName&&S.projName!=='Proyecto sin título'?S.projName:'Mapa GeoLab',style:'width:100%'}),uIn=el('input',{type:'text',placeholder:'https://felt.com/map/…',style:'width:100%'});
+  const acc=selIn([['private','Privado (solo yo)'],['view_only','Cualquiera con el enlace puede ver'],['view_and_comment','Con el enlace: ver y comentar']],'private',()=>{});
+  const sSt=switchEl(true);const checks=vec.map(l=>{const cb=el('input',{type:'checkbox'});cb.checked=l.visible;return{l,cb};});
+  const list=el('div',{class:'cmp-lays'},...checks.map(({l,cb})=>el('label',{class:'inl'},cb,el('span',{},`${l.name} · ${l.fc.features.length} objetos`))));
+  const log=el('div',{class:'muted',style:'font-size:12px;white-space:pre-wrap;margin-top:6px'});
+  const F=(a,c)=>el('div',{class:'frow'},el('label',{},a),c);
+  const body=el('div',{class:'form'},
+    F('Token de API de Felt',tok),el('small',{class:'muted'},'Créalo en tu cuenta de Felt (configuración ▸ API / tokens). Se usa solo desde este dispositivo para hablar con felt.com y no pasa por ningún otro servidor.'),
+    el('div',{class:'inl',style:'justify-content:space-between'},el('span',{style:'font-weight:600;font-size:12.5px'},'Recordar el token en este dispositivo'),rem),
+    F('Destino',mode),el('div',{class:'frow'},el('label',{},'Título del mapa nuevo'),tIn),el('div',{class:'frow',style:'display:none'},el('label',{},'URL del mapa de Felt'),uIn),F('Acceso',acc),
+    F('Capas a subir',list),el('div',{class:'inl',style:'justify-content:space-between'},el('span',{style:'font-weight:600;font-size:12.5px'},'Llevar mis colores y simbología'),sSt),log);
+  sheet({title:'Subir a Felt',width:520,body,actions:[{label:'Cancelar'},{label:'Subir',primary:true,cb:async()=>{
+    const t=tok.value.trim();if(!t){toast('Pega tu token de Felt','err');return false;}
+    const sel=checks.filter(c=>c.cb.checked).map(c=>c.l);if(!sel.length){toast('Elige al menos una capa','err');return false;}
+    try{if(rem.value)localStorage.setItem('gl_felt',JSON.stringify({tok:t}));else localStorage.removeItem('gl_felt');}catch(e){}FELT.tok=rem.value?t:'';
+    let mapId,url;busy('Conectando con Felt…');
+    try{
+      if(mode.value==='new'){const c=map.getCenter();const m=await feltApi('/maps',{method:'POST',tok:t,body:{title:tIn.value.trim()||'Mapa GeoLab',lat:c.lat,lon:c.lng,zoom:map.getZoom(),basemap:'default',public_access:acc.value}});mapId=m.id;url=m.url;}
+      else{mapId=feltMapId(uIn.value);if(!mapId)throw new Error('No reconozco la URL del mapa de Felt');url=uIn.value.trim();}
+      const res=[];let unstyled=0;
+      for(const l of sel){busy(`Subiendo «${l.name}» (${res.length+1}/${sel.length})…`);const r=await feltUploadLayer(t,mapId,l,sSt.value);res.push(r);if(sSt.value&&!r.styled)unstyled++;}
+      S.felt={id:mapId,url};busy(false);
+      sheet({title:'Mapa subido a Felt',width:460,body:el('div',{style:'display:grid;gap:8px'},el('div',{},`${sel.length} capa(s) subidas.`+(unstyled?` En ${unstyled} no se pudo aplicar el estilo; quedó con el estilo por defecto de Felt.`:'')),el('input',{type:'text',readonly:true,value:url,style:'width:100%'})),actions:[{label:'Copiar enlace',cb:()=>{navigator.clipboard?.writeText(url);toast('Enlace copiado','ok');return false;}},{label:'Abrir en Felt',primary:true,cb:()=>{window.open(url,'_blank');}}]});
+    }catch(e){busy(false);console.error(e);
+      if(e.cors){sheet({title:'Subida directa bloqueada',width:480,body:el('p',{style:'font-size:13px'},'El navegador no permitió enviar el archivo a Felt desde esta página. Te guardo cada capa como GeoJSON para que las arrastres a tu mapa en felt.com (el token y el mapa ya quedaron creados si elegiste «mapa nuevo»).'),actions:[{label:'Cerrar'},{label:'Guardar GeoJSON',primary:true,cb:()=>{for(const l of sel)saveFile(new Blob([JSON.stringify(feltFC(l))],{type:'application/geo+json'}),l.name.replace(/[^\p{L}\p{N} _-]/gu,'_')+'.geojson');window.open(url||'https://felt.com','_blank');}}]});}
+      else toast(e.message,'err');return false;}
+  }}]});}
+
 /* =====================================================================
    Tabla de atributos (virtualizada, editable, ordenable)
    ===================================================================== */
@@ -3512,6 +4069,8 @@ function boot(){
   addEventListener('resize',()=>{map.invalidateSize();});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+/* abrir .geolab desde el sistema (PWA instalada en escritorio) */
+try{if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;const fs=[];for(const h of p.files)fs.push(await h.getFile());loadFiles(fs);});}catch(e){}
 
 </script>
 </body>
