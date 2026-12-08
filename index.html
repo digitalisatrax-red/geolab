@@ -2,7 +2,7 @@
 <html lang="es" data-theme="light">
 <head>
 <meta charset="utf-8">
-<title>GeoLab — SIG vectorial</title>
+<title>GeoLab by Karen C Peláez</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1138,6 +1138,8 @@ select{padding-right:4px}
 .drvfoot{margin-top:6px}
 .drvsteps{margin:4px 0 8px;padding-left:20px;font-size:13px;line-height:1.5}.drvsteps li{margin:4px 0}
 .drvrow small{display:block}.drvrow b{display:block}
+
+#titlebar .wtitle .brand{font-weight:700;letter-spacing:.2px}#titlebar .wtitle .pname{font-weight:500;color:var(--muted,#777)}
 
 </style>
 </head>
@@ -2304,7 +2306,7 @@ function renderTitle(){
   const tb=$('#titlebar');tb.innerHTML='';
   tb.append(el('div',{class:'lights'},el('button',{class:'light red',title:'Cerrar'}),el('button',{class:'light yellow',title:'Mostrar / ocultar paneles',onclick:()=>{const h=!$('#left').classList.contains('hide');$('#left').classList.toggle('hide',h);$('#right').classList.toggle('hide',true);syncMenuState();}}),
     el('button',{class:'light green',title:'Pantalla completa',onclick:()=>{const d=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else(d.requestFullscreen||d.webkitRequestFullscreen||(()=>toast('Añade esta página a la pantalla de inicio para verla a pantalla completa')))?.call(d);}})),
-    el('div',{class:'wtitle'},`${S.projName} — GeoLab`));
+    el('div',{class:'wtitle'},el('b',{class:'brand'},'GeoLab by Karen C Peláez'),el('span',{class:'pname'},` · ${S.projName}`)));
 }
 const menuAlg=a=>({label:a.name.replace(/\s*\(.*\)$/,''),icon:a.icon||'bolt',cb:()=>openAlgDialog(a)});
 const needLayer=()=>{if(!S.active){toast('Elige una capa en el panel Capas','err');return false;}return true;};
@@ -2320,7 +2322,7 @@ function projectProps(){
   sheet({title:'Propiedades del proyecto',width:460,body:el('div',{class:'form'},el('div',{class:'frow'},el('label',{},'Título del proyecto'),nm),el('div',{class:'frow'},el('label',{},'Sistema de coordenadas del proyecto (SRC)'),cb),el('small',{class:'muted'},'Define las coordenadas del cursor, las mediciones, las áreas planas y el sistema por defecto. Para trabajar con CTM12 elige EPSG:9377.')),
     actions:[{label:'Cancelar'},{label:'Aceptar',primary:true,cb:()=>{S.projName=nm.value.trim()||S.projName;setProjectCrs(crs);renderTitle();}}]});}
 function setTheme(n){document.documentElement.dataset.theme=n;try{localStorage.setItem('gl_theme',n);}catch(e){}}
-function aboutDlg(){sheet({title:'Acerca de GeoLab',width:440,body:el('div',{style:'text-align:center;padding:6px 8px 10px'},el('div',{class:'about-ic',html:ic('layers',40)}),el('h3',{style:'margin:8px 0 2px'},'GeoLab'),el('div',{class:'muted'},'SIG vectorial ligero con interfaz tipo QGIS para macOS e iPadOS'),el('p',{style:'font-size:12.5px'},'Abre y exporta GeoJSON, Shapefile, KML/KMZ y CSV · SRC del proyecto y de capa (CTM12 · EPSG:9377) · tabla de atributos · simbología · caja de herramientas de procesos · asistente Gea.'),el('p',{class:'muted',style:'font-size:11.5px'},'Hecho con Leaflet, Turf.js, proj4js y JSZip. Todo se procesa en tu dispositivo. No es un producto de QGIS.'))});}
+function aboutDlg(){sheet({title:'Acerca de GeoLab',width:440,body:el('div',{style:'text-align:center;padding:6px 8px 10px'},el('div',{class:'about-ic',html:ic('layers',40)}),el('h3',{style:'margin:8px 0 2px'},'GeoLab'),el('div',{style:'font-weight:600;font-size:13px;margin-bottom:4px'},'by Karen C Peláez'),el('div',{class:'muted'},'SIG vectorial ligero con interfaz tipo QGIS para macOS e iPadOS'),el('p',{style:'font-size:12.5px'},'Abre y exporta GeoJSON, Shapefile, KML/KMZ y CSV · SRC del proyecto y de capa (CTM12 · EPSG:9377) · tabla de atributos · simbología · caja de herramientas de procesos · asistente Gea.'),el('p',{class:'muted',style:'font-size:11.5px'},'Hecho con Leaflet, Turf.js, proj4js y JSZip. Todo se procesa en tu dispositivo. No es un producto de QGIS.'))});}
 const MENUS=[
  ['Proyecto',()=>[{label:'Nuevo',icon:'newproj',k:'⌘N',cb:newProject},{label:'Abrir…',icon:'folder',k:'⌘O',cb:()=>$('#fileIn').click()},{label:'Abrir datos de ejemplo',icon:'sparkles',cb:loadSample},{label:'Google Drive',icon:'drive',sub:driveMenuItems()},{sep:1},
    {label:'Guardar',icon:'save',k:'⌘S',cb:saveProject},{label:'Guardar capa como…',icon:'download',cb:()=>needLayer()&&openExportDialog()},{label:'Exportar mapa como imagen…',icon:'image',cb:openMapExport},{sep:1},{label:'Propiedades…',icon:'gear',k:'⇧⌘P',cb:projectProps}]],
