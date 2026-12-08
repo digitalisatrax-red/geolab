@@ -1322,6 +1322,13 @@ body.locked>*:not(#authgate){visibility:hidden!important}
 .v3lbls{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}.v3lbls .v3lb{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .ge-l .ge-op{width:64px;margin-left:auto;flex:none}
+.tbtn{border:0;background:transparent;color:var(--text3,#8a8f98);font-size:11px;font-weight:700;padding:2px 5px;border-radius:6px;margin-left:2px;cursor:pointer}.tbtn.on{background:rgba(10,132,255,.16);color:#0a84ff}
+
+.auth-pw{position:relative;display:flex}.auth-pw input{flex:1;padding-right:46px}.auth-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:transparent;font-size:17px;cursor:pointer;color:#cfe6ff}
+.auth-caps{color:#ffd37a;font-size:12px;text-align:center}.auth-rem{display:flex;align-items:center;gap:8px;font-size:12.5px;color:rgba(200,225,250,.8)}.auth-rem input{height:auto;width:18px;accent-color:#5cc0ff}
+.auth-load{margin-top:4px}.auth-bar{height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}.auth-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5cd0ff,#9fb8ff);box-shadow:0 0 12px #5cc0ff;animation:authBar 2.4s .3s forwards cubic-bezier(.3,.7,.2,1)}
+.auth-ls{display:block;text-align:center;margin-top:6px;color:rgba(170,210,250,.75);font-size:11.5px;letter-spacing:.04em}@keyframes authBar{to{width:100%}}
+#authgate.ready .auth-go{animation:authPulse 1.8s infinite}@keyframes authPulse{0%,100%{box-shadow:0 8px 24px rgba(70,160,255,.4)}50%{box-shadow:0 8px 34px rgba(110,200,255,.8)}}
 
 </style>
 </head>
@@ -6254,7 +6261,7 @@ function setTheme(n){document.documentElement.dataset.theme=n;try{localStorage.s
 function aboutDlg(){sheet({title:'Acerca de GeoLab',width:440,body:el('div',{style:'text-align:center;padding:6px 8px 10px'},el('div',{class:'about-ic',html:ic('layers',40)}),el('h3',{style:'margin:8px 0 2px'},'GeoLab'),el('div',{class:'muted'},'SIG vectorial ligero con interfaz tipo QGIS para macOS e iPadOS'),el('p',{style:'font-size:12.5px'},'Abre y exporta GeoJSON, Shapefile, KML/KMZ y CSV · SRC del proyecto y de capa (CTM12 · EPSG:9377) · tabla de atributos · simbología · caja de herramientas de procesos · asistente Gea.'),el('p',{class:'muted',style:'font-size:11.5px'},'Hecho con Leaflet, Turf.js, proj4js y JSZip. Todo se procesa en tu dispositivo. No es un producto de QGIS.'))});}
 const MENUS=[
  ['Proyecto',()=>[{label:'Nuevo',icon:'newproj',k:'⌘N',cb:newProject},{label:'Abrir…',icon:'folder',k:'⌘O',cb:()=>$('#fileIn').click()},{label:'Guardar como proyecto de QGIS (.qgz)…',icon:'save',cb:saveQgz},{label:'Exportar todas las capas (Shapefile .zip)…',icon:'download',cb:saveAllShp},{label:'Abrir proyecto de QGIS (.qgz / .qgs)…',icon:'layers',cb:pickQgisProject},{label:'Abrir datos de ejemplo',icon:'sparkles',cb:loadSample},{label:'Google Drive',icon:'drive',sub:driveMenuItems()},{sep:1},
-   {label:'Guardar proyecto (.geolab)',icon:'save',k:'⌘S',cb:saveProject},{label:'Guardar como JSON legible (.geolab.json)',icon:'save',cb:saveProjectJson},{sep:1},{label:'Composiciones de mapa',icon:'layout',sub:compMenuItems()},{label:'Subir a Felt…',icon:'felt',cb:openFelt},{label:'Traer desde Felt…',icon:'felt',cb:openFeltImport},{label:'Servicios ArcGIS REST…',icon:'globe',cb:openArcgis},{label:'Descargar OpenStreetMap…',icon:'globe',cb:openOsm},{label:'Visor 3D · sketch…',icon:'cube',cb:openViewer3D},{sep:1},{label:'Guardar capa como…',icon:'download',cb:()=>needLayer()&&openExportDialog()},{label:'Exportar mapa como imagen…',icon:'image',cb:openMapExport},{sep:1},{label:'Propiedades…',icon:'gear',k:'⇧⌘P',cb:projectProps}]],
+   {label:'Guardar proyecto (.geolab)',icon:'save',k:'⌘S',cb:saveProject},{label:'Guardar como JSON legible (.geolab.json)',icon:'save',cb:saveProjectJson},{sep:1},{label:'Composiciones de mapa',icon:'layout',sub:compMenuItems()},{label:'Subir a Felt…',icon:'felt',cb:openFelt},{label:'Traer desde Felt…',icon:'felt',cb:openFeltImport},{label:'Ajustes de conexión con Felt…',icon:'felt',cb:openFeltSettings},{label:'Servicios ArcGIS REST…',icon:'globe',cb:openArcgis},{label:'Descargar OpenStreetMap…',icon:'globe',cb:openOsm},{label:'Visor 3D · sketch…',icon:'cube',cb:openViewer3D},{sep:1},{label:'Guardar capa como…',icon:'download',cb:()=>needLayer()&&openExportDialog()},{label:'Exportar mapa como imagen…',icon:'image',cb:openMapExport},{sep:1},{label:'Propiedades…',icon:'gear',k:'⇧⌘P',cb:projectProps}]],
  ['Editar',()=>[{label:'Seleccionar todos los objetos',icon:'selall',cb:()=>needLayer()&&setSelection(S.active,S.active.fc.features.map(f=>f._fid))},{label:'Deseleccionar todo',icon:'deselect',k:'⇧⌘A',cb:()=>needLayer()&&setSelection(S.active,[])},
    {label:'Invertir selección',icon:'inv',cb:()=>needLayer()&&setSelection(S.active,S.active.fc.features.filter(f=>!S.active.sel.has(f._fid)).map(f=>f._fid))},{label:'Seleccionar por expresión…',icon:'selexpr',k:'⌘F3',cb:()=>needLayer()&&openAlgDialog(algById('selexpr'),{input:S.active})},{sep:1},
    {label:'Eliminar objetos seleccionados',icon:'trash',cb:()=>needLayer()&&deleteSelected(S.active)},{label:'Duplicar capa',icon:'copy',cb:()=>needLayer()&&dupLayer(S.active)}]],
@@ -6267,7 +6274,7 @@ const MENUS=[
  ['Capa',()=>[{label:'Administrador de fuentes de datos…',icon:'globe',k:'⌘L',cb:()=>openDSM()},{label:'Añadir capa vectorial…',icon:'addvec',k:'⇧⌘V',cb:()=>$('#fileIn').click()},{label:'Añadir capa de servicio ArcGIS REST…',icon:'layers',cb:()=>openDSM('arc')},{label:'Añadir mosaicos XYZ / WMS…',icon:'map',sub:[{label:'Mosaicos XYZ…',cb:()=>openDSM('xyz')},{label:'Servicio WMS…',cb:()=>openDSM('wms')}]},{sep:1},{label:'Abrir tabla de atributos',icon:'table',k:'F6',cb:()=>needLayer()&&openTable(S.active)},{label:'Propiedades de la capa…',icon:'gear',cb:()=>needLayer()&&openProps(S.active)},{sep:1},
    {label:'Guardar como…',icon:'download',cb:()=>needLayer()&&openExportDialog(S.active)},{label:'Duplicar capa',icon:'copy',cb:()=>needLayer()&&dupLayer(S.active)},{label:'Renombrar capa…',icon:'edit',cb:()=>needLayer()&&renameLayer(S.active)},{label:'Quitar capa',icon:'trash',danger:true,cb:()=>needLayer()&&removeLayer(S.active)},{sep:1},
    {label:'Asignar SRC a la capa…',icon:'crs',cb:()=>needLayer()&&layerCrsPick(S.active)},{label:'Etiquetado',icon:'lab',cb:()=>needLayer()&&openProps(S.active,'lab')}]],
- ['Configuración',()=>[{label:'Propiedades del proyecto – SRC…',icon:'crs',cb:projectProps},{label:'Cambiar SRC del proyecto a CTM12 (EPSG:9377)',icon:'crs',cb:()=>setProjectCrs('EPSG:9377')},{sep:1},{label:'Asistente Gea: clave de la API de Claude…',icon:'chat',cb:()=>apiSettings()},{label:'Aspecto oscuro',icon:'moon',check:document.documentElement.dataset.theme==='dark',cb:()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}]],
+ ['Configuración',()=>[{label:'Conexión con Felt…',icon:'felt',cb:openFeltSettings},{label:'Propiedades del proyecto – SRC…',icon:'crs',cb:projectProps},{label:'Cambiar SRC del proyecto a CTM12 (EPSG:9377)',icon:'crs',cb:()=>setProjectCrs('EPSG:9377')},{sep:1},{label:'Asistente Gea: clave de la API de Claude…',icon:'chat',cb:()=>apiSettings()},{label:'Aspecto oscuro',icon:'moon',check:document.documentElement.dataset.theme==='dark',cb:()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}]],
  ['Complementos',()=>[{label:'Visor 3D · sketch…',icon:'cube',cb:openViewer3D},{label:'Dashboard de una capa…',icon:'dash',cb:()=>openDash()},{label:'Nota: texto, cuadro, imagen o globo…',icon:'pencil',cb:e=>noteMenu(document.body,'map')},{label:'Popup de la capa activa…',icon:'layers',cb:()=>layerPopupDlg()},{label:'Guardar proyecto para QGIS (.qgz)',icon:'save',cb:saveQgz},{label:'Word / Excel / PowerPoint → mapa…',icon:'upload',cb:()=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.docx,.xlsx,.xlsm,.pptx';i.onchange=()=>i.files.length&&openDocImport(i.files);i.click();}},{label:'Google Earth Engine…',icon:'earth',cb:openGee},{label:'Capas de Corpocaldas…',icon:'globe',cb:()=>corpoSearch()},{label:'Lápiz (Apple Pencil)',icon:'pencil',cb:()=>setTool('pencil')},{label:'Servicios ArcGIS REST…',icon:'globe',cb:openArcgis},{label:'Descargar OpenStreetMap…',icon:'globe',cb:openOsm},{label:'Subir a Felt…',icon:'felt',cb:openFelt},{label:'Compositor de mapas',icon:'layout',cb:()=>openComposer()},{sep:1},{label:'Gea · asistente de IA',icon:'sparkles',cb:()=>toggleChat()},{label:'Cargar datos de ejemplo',icon:'layers',cb:loadSample}]],
  ['Vectorial',()=>{const g=[],seen={};for(const a of ALGS){if(!seen[a.group]){seen[a.group]={label:a.group,icon:'bolt',sub:[]};g.push(seen[a.group]);}seen[a.group].sub.push(menuAlg(a));}return g;}],
  ['Procesos',()=>[{label:'Modelador de procesos…',icon:'model',k:'⌘M',cb:()=>mbOpen()},{label:'Crear modelo con IA…',icon:'sparkles',cb:()=>{mbOpen();setTimeout(()=>$('#mbprompt')?.focus(),80);}},{label:'Modelos guardados',icon:'model',sub:[...Object.values(mbSaved()).map(m=>({label:m.name,cb:()=>mbOpen(JSON.parse(JSON.stringify(m)))})),...(Object.keys(mbSaved()).length?[{sep:1}]:[]),{label:'Plantillas',sub:MB_TEMPLATES.map(m=>({label:m.name,cb:()=>mbOpen(JSON.parse(JSON.stringify(m)))}))}]},{sep:1},{label:'Caja de herramientas',icon:'gear',k:'⌘⌥T',check:panelOn('tools'),cb:()=>togglePanel('tools')},{label:'Buscar algoritmo…',icon:'search',cb:()=>{togglePanel('tools',true);setTimeout(()=>$('#toolSearch')?.focus(),60);}}]],
@@ -6312,7 +6319,7 @@ function renderBrowser(){
   node('svc','globe','Servicios web',[leaf('star','Catálogo en línea (Colombia y mundo)…',()=>openDSM('cat'),'#d4a017'),leaf('layers','ArcGIS REST…',()=>openDSM('arc'),'#3a6fd8'),leaf('globe','Google Earth Engine…',openGee,'#1a8f5a'),leaf('search','Capas de Corpocaldas…',corpoSearch,'#2e9d4f'),leaf('map','WMS…',()=>openDSM('wms'),'#3a6fd8'),leaf('src','GeoJSON por URL…',()=>openDSM('gj'),'#6b7280')],'#3a6fd8');
   node('gdrive','drive','Google Drive',[leaf('folder','Abrir desde Drive…',()=>DRV.cid?driveOpenDialog():driveSettings(),'#1a73e8'),leaf('gear','Configurar conexión…',driveSettings,'#6b7280')],'#1a73e8');
   node('home','home','Carpeta de inicio',[leaf('src','GeoJSON · Shapefile .zip · KML · KMZ · CSV',()=>$('#fileIn').click(),'#6b7280')]);
-  node('proj','drive','Proyecto',[leaf('save','Guardar proyecto (.geolab)',saveProject,'#4b6cb7'),leaf('layout','Composiciones de mapa…',()=>openComposer(),'#8a4fd8'),leaf('felt','Subir a Felt…',openFelt,'#e5532d'),leaf('felt','Traer desde Felt…',openFeltImport,'#e5532d'),leaf('cube','Visor 3D · sketch…',openViewer3D,'#2e9d4f'),leaf('dash','Dashboard de una capa…',()=>openDash(),'#e5532d'),leaf('globe','Servicios ArcGIS REST…',openArcgis,'#3c7dd9'),leaf('osm','Descargar OpenStreetMap…',openOsm,'#7ebc6f'),leaf('crs',`SRC del proyecto: ${crsInfo(S.projCrs).short}`,()=>openCrsPicker({title:'SRC del proyecto',current:S.projCrs,onPick:c=>setProjectCrs(c)}),'#3a6fd8')]);
+  node('proj','drive','Proyecto',[leaf('save','Guardar proyecto (.geolab)',saveProject,'#4b6cb7'),leaf('layout','Composiciones de mapa…',()=>openComposer(),'#8a4fd8'),leaf('felt','Subir a Felt…',openFelt,'#e5532d'),leaf('felt','Traer desde Felt…',openFeltImport,'#e5532d'),leaf('felt','Ajustes de Felt…',openFeltSettings,'#e5532d'),leaf('cube','Visor 3D · sketch…',openViewer3D,'#2e9d4f'),leaf('dash','Dashboard de una capa…',()=>openDash(),'#e5532d'),leaf('globe','Servicios ArcGIS REST…',openArcgis,'#3c7dd9'),leaf('osm','Descargar OpenStreetMap…',openOsm,'#7ebc6f'),leaf('crs',`SRC del proyecto: ${crsInfo(S.projCrs).short}`,()=>openCrsPicker({title:'SRC del proyecto',current:S.projCrs,onPick:c=>setProjectCrs(c)}),'#3a6fd8')]);
   d.append(tree);}
 function legendSw(kind,fill,stroke,op){if(kind==='line')return el('i',{class:'lg ln',style:`background:${stroke||fill}`});if(kind==='point')return el('i',{class:'lg pt',style:`background:${fill};border-color:${stroke||fill}`});
   const a=Math.round((op??1)*255).toString(16).padStart(2,'0');return el('i',{class:'lg pg',style:`background:${fill}${a};border-color:${stroke||fill}`});}
@@ -6320,7 +6327,7 @@ function swatchEl(l){const s=l.sym;if(l.gt==='none')return el('span',{class:'lyi
 function legendItems(l){const s=l.sym;if(s.type==='cat'&&s.cat.items.length)return s.cat.items.filter(i=>i.on!==false).map(i=>({color:i.color,label:i.label}));if(s.type==='grad'&&s.grad.items.length)return s.grad.items.map(i=>({color:i.color,label:i.label}));return null;}
 function layerMenu(l,anchor){popMenu(anchor,[
   {label:'Acercar a la capa',icon:'zoomlayer',cb:()=>zoomLayer(l),disabled:l.gt==='none'},{label:'Abrir tabla de atributos',icon:'table',k:'F6',cb:()=>{setActive(l);openTable(l);}},{sep:1},
-  {label:'Exportar',icon:'download',sub:[{label:'Guardar objetos como…',cb:()=>openExportDialog(l)},{label:'Guardar objetos seleccionados como…',disabled:!l.sel.size,cb:()=>openExportDialog(l,{onlySel:true})}]},{label:l.sym.label.on?'Ocultar etiquetas':'Mostrar etiquetas',icon:'lab',disabled:l.gt==='none',cb:()=>{const lb=l.sym.label;lb.on=!lb.on;if(lb.on&&!lb.field)lb.field=fieldsOf(l).find(f=>/nom|name|id/i.test(f))||fieldsOf(l)[0]||'';refreshLabels();try{v3labelsBuild();}catch(e){}if(PROP&&PROP.win)renderInspector();}},{label:'Estilo de etiquetas…',icon:'lab',disabled:l.gt==='none',cb:()=>{setActive(l);openProps(l);PROP.tab='lab';renderInspector();}},{label:'Duplicar capa',icon:'copy',cb:()=>dupLayer(l)},{label:'Renombrar capa…',icon:'edit',cb:()=>renameLayer(l)},
+  {label:'Exportar',icon:'download',sub:[{label:'Guardar objetos como…',cb:()=>openExportDialog(l)},{label:'Guardar objetos seleccionados como…',disabled:!l.sel.size,cb:()=>openExportDialog(l,{onlySel:true})}]},{label:'Opacidad de la capa…',icon:'palette',cb:()=>layerOpacityDlg(l)},{label:l.sym.label.on?'Ocultar etiquetas':'Mostrar etiquetas',icon:'lab',disabled:l.gt==='none',cb:()=>{const lb=l.sym.label;lb.on=!lb.on;if(lb.on&&!lb.field)lb.field=fieldsOf(l).find(f=>/nom|name|id/i.test(f))||fieldsOf(l)[0]||'';refreshLabels();try{v3labelsBuild();}catch(e){}if(PROP&&PROP.win)renderInspector();}},{label:'Estilo de etiquetas…',icon:'lab',disabled:l.gt==='none',cb:()=>{setActive(l);openProps(l);PROP.tab='lab';renderInspector();}},{label:'Duplicar capa',icon:'copy',cb:()=>dupLayer(l)},{label:'Renombrar capa…',icon:'edit',cb:()=>renameLayer(l)},
   {label:'Asignar SRC a la capa…',icon:'crs',k:crsInfo(l.crs)?.short,cb:()=>layerCrsPick(l)},{sep:1},{label:'Mover arriba',icon:'up',cb:()=>moveLayer(l,-1)},{label:'Mover abajo',icon:'chevD',cb:()=>moveLayer(l,1)},{sep:1},
   {label:'Quitar capa…',icon:'trash',danger:true,cb:()=>confirmSheet('Quitar capa',`¿Quitar «${l.name}» del proyecto?`,()=>removeLayer(l),'Quitar')},{label:'Propiedades…',icon:'gear',cb:()=>{setActive(l);openProps(l);}}],{});}
 function moveLayer(l,d){const i=S.layers.indexOf(l),j=i+d;if(j<0||j>=S.layers.length)return;S.layers.splice(i,1);S.layers.splice(j,0,l);reorderPanes();renderLayers();}
@@ -6339,7 +6346,8 @@ function renderLayers(){
     const row=el('div',{class:'trow lay'+(l===S.active?' active':'')+(l.visible?'':' off')},
       el('span',{class:'tw',onclick:e=>{e.stopPropagation();if(leg){l.collapsed=!l.collapsed;renderLayers();}},html:leg?ic(open?'chevD':'chevR',12):''}),
       (()=>{const c=el('input',{type:'checkbox',class:'tcb',checked:l.visible});c.addEventListener('click',e=>e.stopPropagation());c.addEventListener('change',()=>setVisible(l,c.checked));return c;})(),
-      swatchEl(l),el('span',{class:'tt'},l.name),l.sel.size?el('span',{class:'tsel',title:'Objetos seleccionados'},String(l.sel.size)):null);
+      swatchEl(l),el('span',{class:'tt'},l.name),l.sel.size?el('span',{class:'tsel',title:'Objetos seleccionados'},String(l.sel.size)):null,
+      ...(l.gt==='none'?[]:[el('button',{class:'tbtn'+(l.sym.label.on?' on':''),title:'Etiquetas',onclick:e=>{e.stopPropagation();lbToggle(l);}},'Aa'),el('button',{class:'tbtn'+((l.opacity??1)<1?' on':''),title:'Opacidad de la capa',onclick:e=>{e.stopPropagation();layerOpacityDlg(l);}},'%')]));
     row.addEventListener('click',()=>{const n=Date.now();if(LAYTAP.id===l.id&&n-LAYTAP.t<450){LAYTAP.id=null;setActive(l);openProps(l);return;}LAYTAP={id:l.id,t:n};if(l!==S.active)setActive(l);});
     row.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();if(l!==S.active)setActive(l);layerMenu(l,{getBoundingClientRect:()=>({left:e.clientX,right:e.clientX,top:e.clientY,bottom:e.clientY})});});
     row.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;press=setTimeout(()=>{press=null;layerMenu(l,{getBoundingClientRect:()=>({left:e.clientX,right:e.clientX,top:e.clientY,bottom:e.clientY})});},520);});
@@ -7473,7 +7481,9 @@ async function openProjectData(j){
 
 /* ---------- Felt ---------- */
 const FELT={tok:'',url:'https://felt.com/api/v2'};
-try{FELT.tok=JSON.parse(localStorage.getItem('gl_felt')||'{}').tok||'';}catch(e){}
+function feltLoad(){try{const j=JSON.parse(localStorage.getItem('gl_felt')||'{}');FELT.tok=j.tok||'';FELT.map=j.map||'';FELT.acc=j.acc||'private';FELT.remember=!!j.tok;}catch(e){FELT.acc='private';}}
+function feltSave(patch){try{Object.assign(FELT,patch);const keep=FELT.remember!==false&&FELT.tok;localStorage.setItem('gl_felt',JSON.stringify({tok:keep?FELT.tok:'',map:FELT.map||'',acc:FELT.acc||'private'}));}catch(e){}}
+feltLoad();
 async function feltApi(path,{method='GET',body,tok}={}){
   const r=await fetch(FELT.url+path,{method,headers:{Authorization:'Bearer '+tok,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
   let j=null;try{j=await r.json();}catch(e){}
@@ -7504,8 +7514,8 @@ function openFelt(){
   const tok=el('input',{type:'password',value:FELT.tok,placeholder:'felt_pat_…',style:'width:100%',autocomplete:'off'});
   const rem=switchEl(!!FELT.tok);
   const mode=selIn([['new','Crear un mapa nuevo en Felt'],['old','Añadir a un mapa existente']],'new',v=>{tIn.parentElement.style.display=v==='new'?'':'none';uIn.parentElement.style.display=v==='old'?'':'none';});
-  const tIn=el('input',{type:'text',value:S.projName&&S.projName!=='Proyecto sin título'?S.projName:'Mapa GeoLab',style:'width:100%'}),uIn=el('input',{type:'text',placeholder:'https://felt.com/map/…',style:'width:100%'});
-  const acc=selIn([['private','Privado (solo yo)'],['view_only','Cualquiera con el enlace puede ver'],['view_and_comment','Con el enlace: ver y comentar']],'private',()=>{});
+  const tIn=el('input',{type:'text',value:S.projName&&S.projName!=='Proyecto sin título'?S.projName:'Mapa GeoLab',style:'width:100%'}),uIn=el('input',{type:'text',value:FELT.map||'',placeholder:'https://felt.com/map/…',style:'width:100%'});
+  const acc=selIn([['private','Privado (solo yo)'],['view_only','Cualquiera con el enlace puede ver'],['view_and_comment','Con el enlace: ver y comentar']],FELT.acc||'private',()=>{});
   const sSt=switchEl(true);const checks=vec.map(l=>{const cb=el('input',{type:'checkbox'});cb.checked=l.visible;return{l,cb};});
   const list=el('div',{class:'cmp-lays'},...checks.map(({l,cb})=>el('label',{class:'inl'},cb,el('span',{},`${l.name} · ${l.fc.features.length} objetos`))));
   const log=el('div',{class:'muted',style:'font-size:12px;white-space:pre-wrap;margin-top:6px'});
@@ -7518,7 +7528,7 @@ function openFelt(){
   sheet({title:'Subir a Felt',width:520,body,actions:[{label:'Cancelar'},{label:'Subir',primary:true,cb:async()=>{
     const t=tok.value.trim();if(!t){toast('Pega tu token de Felt','err');return false;}
     const sel=checks.filter(c=>c.cb.checked).map(c=>c.l);if(!sel.length){toast('Elige al menos una capa','err');return false;}
-    try{if(rem.value)localStorage.setItem('gl_felt',JSON.stringify({tok:t}));else localStorage.removeItem('gl_felt');}catch(e){}FELT.tok=rem.value?t:'';
+    FELT.remember=rem.value;feltSave({tok:t,acc:acc.value,map:mode.value==='old'?uIn.value.trim():FELT.map});
     let mapId,url;busy('Conectando con Felt…');
     try{
       if(mode.value==='new'){const c=map.getCenter();const m=await feltApi('/maps',{method:'POST',tok:t,body:{title:tIn.value.trim()||'Mapa GeoLab',lat:c.lat,lon:c.lng,zoom:map.getZoom(),basemap:'default',public_access:acc.value}});mapId=m.id;url=m.url;}
@@ -7556,7 +7566,7 @@ function feltElements(fc,name){ // dibujos de Felt: textos/notas → notas de Ge
   for(const k of Object.keys(by))if(by[k].length){finishImport({name:`Felt · ${name} · ${lab[k]}`,features:by[k],crs:'EPSG:4326'});out.layers++;}
   if(out.notes)noteRenderAll();return out;}
 function openFeltImport(){
-  const tok=el('input',{type:'password',value:FELT.tok,placeholder:'felt_pat_…',style:'width:100%',autocomplete:'off'}),url=el('input',{type:'text',placeholder:'https://felt.com/map/…',style:'width:100%'}),
+  const tok=el('input',{type:'password',value:FELT.tok,placeholder:'felt_pat_…',style:'width:100%',autocomplete:'off'}),url=el('input',{type:'text',value:FELT.map||'',placeholder:'https://felt.com/map/…',style:'width:100%'}),
     list=el('div',{class:'cmp-lays'}),log=el('div',{class:'muted',style:'font-size:12px;white-space:pre-wrap;margin-top:6px'});let M=null;
   const F=(a,c)=>el('div',{class:'frow'},el('label',{},a),c);
   const find=el('button',{class:'btn primary',type:'button',onclick:async()=>{const t=tok.value.trim(),id=feltMapId(url.value);if(!t){toast('Pega tu token de Felt','err');return;}if(!id){toast('Pega la dirección (URL) del mapa de Felt','err');return;}
@@ -7571,12 +7581,26 @@ function openFeltImport(){
   sheet({title:'Traer desde Felt',width:540,body,actions:[{label:'Cancelar'},{label:'Traer a GeoLab',primary:true,cb:async()=>{
     if(!M){toast('Primero pulsa «Buscar contenido del mapa»','err');return false;}
     const sel=M.layers.filter(l=>l._cb&&l._cb.checked),withEl=M.cbEl&&M.cbEl.checked;if(!sel.length&&!withEl){toast('Elige qué traer','err');return false;}
-    try{FELT.tok=tok.value.trim();if(localStorage.getItem('gl_felt'))localStorage.setItem('gl_felt',JSON.stringify({tok:FELT.tok}));}catch(e){}
+    feltSave({tok:tok.value.trim(),map:url.value.trim()});
     let ok=0;const errs=[];
     for(const l of sel){busy('Descargando «'+l.name+'»…');try{await loadFiles(await feltExportLayer(M.t,M.id,l));ok++;}catch(e){console.error(e);errs.push(l.name+': '+e.message);}}
     if(withEl){try{const r=feltElements(M.elements,M.title);ok+=r.layers+r.notes;}catch(e){errs.push('Dibujos: '+e.message);}}
     busy(false);try{renderLayers();zoomAll&&zoomAll();}catch(e){}
     if(errs.length)toast(errs[0]+(errs.length>1?` (+${errs.length-1} más)`:''),'err');if(ok)toast('Se trajo contenido de Felt','ok');}}]});}
+
+/* ---------- Ajustes de conexión con Felt ---------- */
+function openFeltSettings(){
+  const tok=el('input',{type:'password',value:FELT.tok,placeholder:'felt_pat_…',style:'width:100%',autocomplete:'off'}),url=el('input',{type:'text',value:FELT.map||'',placeholder:'https://felt.com/map/… (mapa predeterminado)',style:'width:100%'}),
+    rem=switchEl(FELT.remember!==false&&!!FELT.tok),acc=selIn([['private','Privado (solo yo)'],['view_only','Cualquiera con el enlace puede ver'],['view_and_comment','Con el enlace: ver y comentar']],FELT.acc||'private',()=>{}),
+    st=el('div',{class:'muted',style:'font-size:12.5px;white-space:pre-wrap;margin-top:6px;min-height:34px'},FELT.tok?'Token guardado en este dispositivo.':'Aún no hay token.');
+  const F=(a,c)=>el('div',{class:'frow'},el('label',{},a),c);
+  const test=el('button',{class:'btn',type:'button',onclick:async()=>{const t=tok.value.trim();if(!t){st.textContent='Pega primero tu token.';return;}st.textContent='Probando conexión…';
+    try{const id=feltMapId(url.value);if(id){const m=await feltApi('/maps/'+id,{tok:t});st.textContent='✓ Conectado. Mapa: «'+(m.title||id)+'»';}else{await feltApi('/maps',{tok:t}).catch(async e=>{if(e.status===401||e.status===403)throw e;});st.textContent='✓ El token es válido.';}}
+    catch(e){st.textContent='✗ '+(e.status===401?'Token no válido o vencido.':e.message);}}},'Probar conexión');
+  const forget=el('button',{class:'btn danger',type:'button',onclick:()=>{tok.value='';FELT.tok='';feltSave({tok:'',map:''});url.value='';st.textContent='Token y mapa olvidados en este dispositivo.';}},'Olvidar token');
+  const body=el('div',{class:'form'},F('Token de API de Felt',tok),el('small',{class:'muted'},'Créalo en tu cuenta de Felt (Configuración ▸ API). Se usa solo desde este dispositivo para hablar con felt.com; no se guarda en el código ni en GitHub.'),
+    el('div',{class:'inl',style:'justify-content:space-between'},el('span',{style:'font-weight:600;font-size:12.5px'},'Recordar el token en este dispositivo'),rem),F('Mapa de Felt predeterminado',url),F('Acceso de los mapas nuevos',acc),el('div',{class:'inl',style:'gap:8px'},test,forget),st);
+  sheet({title:'Ajustes de conexión con Felt',width:540,body,actions:[{label:'Cancelar'},{label:'Guardar',primary:true,cb:()=>{FELT.remember=rem.value;feltSave({tok:tok.value.trim(),map:url.value.trim(),acc:acc.value});toast('Ajustes de Felt guardados','ok');}}]});}
 
 /* ===== Servicios: ArcGIS REST · OpenStreetMap (Overpass) · Excel (.xlsx) ===== */
 
@@ -9457,6 +9481,13 @@ Google Earth / otros SIG: abre objetos_3d.kml o los GeoJSON.
     saveFile(await zip.generateAsync({type:'blob',compression:'DEFLATE'}),(S.projName||'proyecto').replace(/[^\p{L}\p{N} _-]/gu,'_')+'_para_SIG.zip');toast('Paquete para SIG guardado (GeoJSON, Shapefile, KML, GLB, QGZ y guía)','ok');}
   catch(e){console.error(e);toast('No pude crear el paquete: '+e.message,'err');}finally{busy(false);}}
 
+/* Atajos: etiquetas y opacidad por capa */
+function lbToggle(l){const lb=l.sym.label;lb.on=!lb.on;if(lb.on&&!lb.field)lb.field=fieldsOf(l).find(f=>/nom|name|id/i.test(f))||fieldsOf(l)[0]||'';refreshLabels();try{v3labelsBuild();}catch(e){}renderLayers();try{if(PROP&&PROP.win)renderInspector();}catch(e){}}
+function layerOpacityDlg(l){const v=el('span',{style:'min-width:42px;text-align:right;font-weight:700'},Math.round((l.opacity??1)*100)+'%');
+  const r=el('input',{type:'range',min:0,max:100,step:5,value:Math.round((l.opacity??1)*100),style:'flex:1',oninput:e=>{const o=+e.target.value/100;l.opacity=o;v.textContent=e.target.value+'%';try{map.getPane('lyr'+l.id).style.opacity=o;}catch(_){}try{v3applyOpacity(l);V3.dirty=true;}catch(_){}}});
+  const lr=el('input',{type:'range',min:10,max:100,step:5,value:Math.round((l.sym.label.opacity??1)*100),style:'flex:1',oninput:e=>{l.sym.label.opacity=+e.target.value/100;refreshLabels();try{v3labelsBuild();}catch(_){}}});
+  sheet({title:'Opacidad · '+l.name,width:420,body:el('div',{class:'form'},el('div',{class:'frow'},el('label',{},'Capa (mapa y 3D)'),el('div',{class:'inl',style:'gap:10px'},r,v)),l.gt!=='none'&&l.sym.label.on?el('div',{class:'frow'},el('label',{},'Etiquetas'),el('div',{class:'inl',style:'gap:10px'},lr)):null),actions:[{label:'Listo',primary:true,cb:()=>{renderLayers();}}]});}
+
 /* =====================================================================
    Pantalla de acceso animada: la Tierra vista desde el espacio.
    Canvas 2D procedural (sin archivos de video): estrellas, globo de
@@ -9549,18 +9580,22 @@ function authLock(){
     p=el('input',{type:'password',autocomplete:first?'new-password':'current-password',placeholder:'Contraseña'}),
     p2=first?el('input',{type:'password',autocomplete:'new-password',placeholder:'Repite la contraseña'}):null,
     msg=el('div',{class:'auth-msg'}),btn=el('button',{class:'btn primary auth-go',type:'submit'},first?'Crear acceso y entrar':'Entrar');
+  const eye=(inp)=>{const b=el('button',{type:'button',class:'auth-eye',title:'Mostrar u ocultar',onclick:()=>{inp.type=inp.type==='password'?'text':'password';b.textContent=inp.type==='password'?'👁':'🙈';}},'👁');return el('div',{class:'auth-pw'},inp,b);};
+  try{const lu=localStorage.getItem('gl_lastuser');if(lu&&!first)u.value=lu;}catch(_){}
+  const caps=el('div',{class:'auth-caps'},'⇪ Bloq Mayús activado');caps.style.display='none';[p,p2].forEach(x=>x&&x.addEventListener('keyup',ev=>{caps.style.display=ev.getModifierState&&ev.getModifierState('CapsLock')?'':'none';}));
+  const remU=el('input',{type:'checkbox',checked:true,id:'auth-remu'});
   const go=async e=>{e&&e.preventDefault();msg.textContent='';const user=u.value.trim(),pass=p.value;
     if(!user||!pass){msg.textContent='Escribe usuario y contraseña.';return;}
     btn.disabled=true;try{
       if(first){if(pass.length<8){msg.textContent='La contraseña debe tener mínimo 8 caracteres.';return;}if(pass!==p2.value){msg.textContent='Las contraseñas no coinciden.';return;}
         const salt=crypto.getRandomValues(new Uint8Array(16));const h=await authHash(user,pass,salt,AUTH.it);localStorage.setItem(AUTH.key,JSON.stringify({salt:authB64(salt),it:AUTH.it,h}));}
       else{const h=await authHash(user,pass,authUnb(rec.salt),rec.it);if(h!==rec.h){msg.textContent='Usuario o contraseña incorrectos.';p.value='';AUTH.fails=(AUTH.fails||0)+1;await sleep(Math.min(8000,400*2**AUTH.fails));return;}}
-      AUTH.fails=0;introStop();const gt=document.getElementById('authgate');gt.classList.add('out');await sleep(450);gt.remove();document.body.classList.remove('locked');try{map&&map.invalidateSize();}catch(e){}
+      AUTH.fails=0;try{if(remU.checked)localStorage.setItem('gl_lastuser',user);else localStorage.removeItem('gl_lastuser');}catch(_){}introStop();const gt=document.getElementById('authgate');gt.classList.add('out');await sleep(450);gt.remove();document.body.classList.remove('locked');try{map&&map.invalidateSize();}catch(e){}
     }catch(err){msg.textContent='No se pudo verificar: '+err.message;}finally{btn.disabled=false;}};
   const reset=el('button',{class:'auth-link',type:'button',onclick:()=>{if(confirm('Esto borra el usuario y TODOS los datos guardados en este navegador (claves de IA, autoguardado). ¿Continuar?')){try{localStorage.clear();}catch(e){}location.reload();}}},'Olvidé mi contraseña (borrar datos de este navegador)');
   const form=el('form',{class:'auth-card',onsubmit:go},el('div',{class:'auth-brand'},el('div',{class:'auth-logo',html:ic('layers',40)}),el('h1',{class:'auth-title'},'GeoLab'),el('div',{class:'auth-by'},'by Karen C Peláez')),
-    el('p',{class:'muted'},first?'Primer uso en este navegador: crea tu usuario y contraseña. Se te pedirán cada vez que abras la aplicación.':'Ingresa para continuar.'),u,p,...(p2?[p2]:[]),btn,msg,...(first?[]:[reset]));
-  const gate=el('div',{id:'authgate'},form);document.body.append(gate);try{introStart(gate);}catch(e){console.warn(e);}setTimeout(()=>u.focus(),50);}
+    el('p',{class:'muted'},first?'Primer uso en este navegador: crea tu usuario y contraseña. Se te pedirán cada vez que abras la aplicación.':'Ingresa para continuar.'),u,eye(p),...(p2?[eye(p2)]:[]),caps,el('label',{class:'auth-rem'},remU,' Recordar mi usuario en este dispositivo'),btn,msg,el('div',{class:'auth-load'},el('div',{class:'auth-bar'},el('i',{})),el('small',{class:'auth-ls'},'Cargando motor cartográfico…')),...(first?[]:[reset]));
+  const gate=el('div',{id:'authgate'},form);document.body.append(gate);try{introStart(gate);}catch(e){console.warn(e);}{const ls=gate.querySelector('.auth-ls'),st=['Cargando motor cartográfico…','Preparando capas y proyecciones…','Sincronizando terreno 3D…','Listo para trabajar'];st.forEach((t,i)=>setTimeout(()=>{if(ls&&ls.isConnected)ls.textContent=t;if(i===st.length-1)gate.classList.add('ready');},i*700));}setTimeout(()=>u.focus(),50);}
 function authInit(){
   authLock();
   document.addEventListener('visibilitychange',()=>{if(document.hidden)AUTH.hiddenAt=Date.now();else if(AUTH.hiddenAt&&Date.now()-AUTH.hiddenAt>AUTH.idle){AUTH.hiddenAt=0;authLock();}});}
