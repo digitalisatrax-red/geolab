@@ -1278,6 +1278,26 @@ body.locked>*:not(#authgate){visibility:hidden!important}
 .ge-status{position:absolute;left:64px;right:0;bottom:0;z-index:7;background:rgba(24,26,30,.88);color:#e8eaed}.ge-status .t3hud{position:static;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 16px;border-radius:0;background:none;max-width:none;padding:7px 12px;font-size:11.5px}.ge-status .t3at{font-size:10px}
 @media (max-width:900px){.ge-tools{left:72px;right:70px;top:66px;max-width:none;justify-content:flex-start}.ge-panel{top:112px}.ge-search{width:calc(100% - 150px)}}
 @media (max-width:560px){.ge-rail{width:52px}.ge-b{width:46px}.ge-panel{left:58px;width:calc(100% - 66px)}.ge-search{left:58px;width:calc(100% - 128px)}.ge-tools{left:58px}.ge-status{left:52px}}
+/* ===== Notas tipo Felt ===== */
+.nt-leaf{background:none;border:0}.nt{position:absolute;left:0;top:0;width:0;height:0;color:#202124;font-family:inherit;pointer-events:auto}
+.nt-box{position:absolute;left:0;bottom:12px;transform:translateX(-50%);background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.35);padding:8px 10px;width:max-content;max-width:min(300px,70vw);border-top:4px solid var(--c);cursor:pointer;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+[data-theme=dark] .nt-box{background:#2a2b2f;color:#eee}
+.nt-balloon .nt-box{border-radius:14px;border-top-width:0;border:2px solid var(--c)}.nt-balloon .nt-box::after{content:'';position:absolute;left:50%;bottom:-9px;width:14px;height:14px;background:inherit;border-right:2px solid var(--c);border-bottom:2px solid var(--c);transform:translateX(-50%) rotate(45deg)}
+.nt-h{font-weight:700;font-size:14px;margin-bottom:4px}.nt-b{white-space:pre-wrap}.nt-img{display:block;max-width:100%;height:auto;border-radius:6px;margin:4px 0}.nt-cap{font-size:12px;margin-top:3px;opacity:.85}
+.nt-text .nt-box{background:none;box-shadow:none;border:0;padding:0;bottom:auto;top:0;transform:translate(-50%,-50%);cursor:pointer}.nt-text .nt-txt{font-weight:700;color:var(--c);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff,0 0 6px #fff;white-space:pre-wrap;text-align:center}
+.nt-image .nt-box{padding:4px;border-top-width:0;bottom:auto;top:0;transform:translate(-50%,-50%);border:3px solid #fff}
+.nt-dot{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fff;pointer-events:none}.nt-text .nt-dot,.nt-image .nt-dot{display:none}
+.nt-pin{display:none;position:absolute;left:-15px;top:-30px;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.45);cursor:pointer;border:2px solid #fff}.nt-pin::first-line{line-height:1}
+.nt.popmode .nt-pin{display:flex;font-size:0}.nt.popmode .nt-pin::after{content:'';width:9px;height:9px;border-radius:50%;background:#fff;transform:rotate(45deg)}
+.nt.popmode .nt-box{display:none;bottom:34px}.nt.popmode.open .nt-box{display:block}.nt.popmode .nt-dot{display:none}.nt.popmode.nt-text .nt-box,.nt.popmode.nt-image .nt-box{top:auto;bottom:34px;transform:translateX(-50%);border:2px solid var(--c)}
+.nt-act{display:none;gap:4px;margin-top:6px;border-top:1px solid rgba(128,128,128,.3);padding-top:5px}.nt.sel .nt-act{display:flex}.nt-act button{flex:1;height:28px;border-radius:7px;background:rgba(128,128,128,.18);font-size:14px}
+.nt-text.sel .nt-box{background:rgba(255,255,255,.95);padding:6px 8px;border-radius:8px}
+.v3notes{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}.v3notes .nt3{position:absolute;left:0;top:0;will-change:transform}
+.nt-cols{display:flex;gap:8px;flex-wrap:wrap}.nt-sw{width:30px;height:30px;border-radius:50%;border:3px solid transparent}.nt-sw.on{border-color:#fff;box-shadow:0 0 0 2px #1a73e8}.nt-prev{max-width:100%;max-height:150px;border-radius:8px;margin:6px 0;display:block}.nt-pop{align-items:flex-start;gap:6px}
+.lp-pop .leaflet-popup-content{margin:10px 12px}.lp{max-width:290px;font-size:13px;overflow-wrap:anywhere}.lp-h{font-weight:700;font-size:15px;margin-bottom:6px}.lp-r{margin:2px 0}.lp-img{display:block;max-width:100%;border-radius:6px;margin:6px 0}
+.v3lp{position:absolute;z-index:9;transform:translate(-50%,-100%);cursor:default;border-top:4px solid #1a73e8;padding-right:26px}.nt-x{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:rgba(128,128,128,.25)}
+.ge-tools{left:500px;right:76px;max-width:none;min-width:0;justify-content:flex-end}.ge-tools .btn{padding:0 8px;font-size:12px;white-space:nowrap}
+@media (max-width:1100px){.ge-tools{left:72px;top:66px;justify-content:flex-start}.ge-panel{top:112px}}
 
 </style>
 </head>
@@ -5515,8 +5535,8 @@ function saveFile(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href);},4000);}
 
 /* ===== proyecto ===== */
-function projectJSON(){return{app:'geolab-project',v:2,layouts:S.layouts||[],models:(typeof mbSaved==='function'?mbSaved():{}),felt:S.felt||null,m3d:(typeof V3!=='undefined'&&V3.specs)||[],dash:S.dash||null,name:S.projName,projCrs:S.projCrs,basemap:S.basemap,baseOp:S.baseOp,baseOn:S.baseOn,overlays:(S.overlays||[]).map(o=>({kind:o.kind,name:o.name,url:o.url,opts:o.opts,attr:o.attr,visible:o.visible,opacity:o.opacity})),view:{c:map.getCenter(),z:map.getZoom()},layers:[...S.layers].reverse().map(l=>({name:l.name,crs:l.crs,visible:l.visible,sym:l.sym,opacity:l.opacity,features:l.fc.features.map(f=>({type:'Feature',properties:f.properties,geometry:f.geometry}))}))};}
-function loadProject(j){S.projName=j.name||S.projName;S.layouts=j.layouts||[];S.felt=j.felt||null;S.dash=j.dash||null;if(j.m3d&&typeof v3loadSpecs==='function')v3loadSpecs(j.m3d);if(j.models&&typeof mbPut==='function'&&Object.keys(j.models).length)mbPut({...mbSaved(),...j.models});if(j.projCrs)setProjectCrs(j.projCrs,true);S.baseOp=j.baseOp??1;S.baseOn=j.baseOn!==false;if(j.basemap)setBasemap(j.basemap);(j.overlays||[]).forEach(o=>addOverlay({...o,quiet:true}));
+function projectJSON(){return{app:'geolab-project',v:2,layouts:S.layouts||[],models:(typeof mbSaved==='function'?mbSaved():{}),felt:S.felt||null,m3d:(typeof V3!=='undefined'&&V3.specs)||[],dash:S.dash||null,notes:S.notes||[],name:S.projName,projCrs:S.projCrs,basemap:S.basemap,baseOp:S.baseOp,baseOn:S.baseOn,overlays:(S.overlays||[]).map(o=>({kind:o.kind,name:o.name,url:o.url,opts:o.opts,attr:o.attr,visible:o.visible,opacity:o.opacity})),view:{c:map.getCenter(),z:map.getZoom()},layers:[...S.layers].reverse().map(l=>({name:l.name,crs:l.crs,visible:l.visible,sym:l.sym,opacity:l.opacity,features:l.fc.features.map(f=>({type:'Feature',properties:f.properties,geometry:f.geometry}))}))};}
+function loadProject(j){S.projName=j.name||S.projName;S.layouts=j.layouts||[];S.felt=j.felt||null;S.dash=j.dash||null;S.notes=j.notes||[];NOTE.uid=Math.max(1,...S.notes.map(n=>n.id+1));if(typeof noteRenderAll==='function')setTimeout(noteRenderAll,50);if(j.m3d&&typeof v3loadSpecs==='function')v3loadSpecs(j.m3d);if(j.models&&typeof mbPut==='function'&&Object.keys(j.models).length)mbPut({...mbSaved(),...j.models});if(j.projCrs)setProjectCrs(j.projCrs,true);S.baseOp=j.baseOp??1;S.baseOn=j.baseOn!==false;if(j.basemap)setBasemap(j.basemap);(j.overlays||[]).forEach(o=>addOverlay({...o,quiet:true}));
   for(const l of j.layers||[])addLayer({name:l.name,features:l.features,crs:l.crs,sym:l.sym,visible:l.visible,opacity:l.opacity,silent:true});
   if(j.view)map.setView(j.view.c,j.view.z);renderLayers();renderTitle();toast('Proyecto abierto','ok');}
 
@@ -6206,7 +6226,7 @@ const MENUS=[
    {label:'Guardar como…',icon:'download',cb:()=>needLayer()&&openExportDialog(S.active)},{label:'Duplicar capa',icon:'copy',cb:()=>needLayer()&&dupLayer(S.active)},{label:'Renombrar capa…',icon:'edit',cb:()=>needLayer()&&renameLayer(S.active)},{label:'Quitar capa',icon:'trash',danger:true,cb:()=>needLayer()&&removeLayer(S.active)},{sep:1},
    {label:'Asignar SRC a la capa…',icon:'crs',cb:()=>needLayer()&&layerCrsPick(S.active)},{label:'Etiquetado',icon:'lab',cb:()=>needLayer()&&openProps(S.active,'lab')}]],
  ['Configuración',()=>[{label:'Propiedades del proyecto – SRC…',icon:'crs',cb:projectProps},{label:'Cambiar SRC del proyecto a CTM12 (EPSG:9377)',icon:'crs',cb:()=>setProjectCrs('EPSG:9377')},{sep:1},{label:'Asistente Gea: clave de la API de Claude…',icon:'chat',cb:()=>apiSettings()},{label:'Aspecto oscuro',icon:'moon',check:document.documentElement.dataset.theme==='dark',cb:()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}]],
- ['Complementos',()=>[{label:'Visor 3D · sketch…',icon:'cube',cb:openViewer3D},{label:'Dashboard de una capa…',icon:'dash',cb:()=>openDash()},{label:'Guardar proyecto para QGIS (.qgz)',icon:'save',cb:saveQgz},{label:'Word / Excel / PowerPoint → mapa…',icon:'upload',cb:()=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.docx,.xlsx,.xlsm,.pptx';i.onchange=()=>i.files.length&&openDocImport(i.files);i.click();}},{label:'Google Earth Engine…',icon:'earth',cb:openGee},{label:'Capas de Corpocaldas…',icon:'globe',cb:()=>corpoSearch()},{label:'Lápiz (Apple Pencil)',icon:'pencil',cb:()=>setTool('pencil')},{label:'Servicios ArcGIS REST…',icon:'globe',cb:openArcgis},{label:'Descargar OpenStreetMap…',icon:'globe',cb:openOsm},{label:'Subir a Felt…',icon:'felt',cb:openFelt},{label:'Compositor de mapas',icon:'layout',cb:()=>openComposer()},{sep:1},{label:'Gea · asistente de IA',icon:'sparkles',cb:()=>toggleChat()},{label:'Cargar datos de ejemplo',icon:'layers',cb:loadSample}]],
+ ['Complementos',()=>[{label:'Visor 3D · sketch…',icon:'cube',cb:openViewer3D},{label:'Dashboard de una capa…',icon:'dash',cb:()=>openDash()},{label:'Nota: texto, cuadro, imagen o globo…',icon:'pencil',cb:e=>noteMenu(document.body,'map')},{label:'Popup de la capa activa…',icon:'layers',cb:()=>layerPopupDlg()},{label:'Guardar proyecto para QGIS (.qgz)',icon:'save',cb:saveQgz},{label:'Word / Excel / PowerPoint → mapa…',icon:'upload',cb:()=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.docx,.xlsx,.xlsm,.pptx';i.onchange=()=>i.files.length&&openDocImport(i.files);i.click();}},{label:'Google Earth Engine…',icon:'earth',cb:openGee},{label:'Capas de Corpocaldas…',icon:'globe',cb:()=>corpoSearch()},{label:'Lápiz (Apple Pencil)',icon:'pencil',cb:()=>setTool('pencil')},{label:'Servicios ArcGIS REST…',icon:'globe',cb:openArcgis},{label:'Descargar OpenStreetMap…',icon:'globe',cb:openOsm},{label:'Subir a Felt…',icon:'felt',cb:openFelt},{label:'Compositor de mapas',icon:'layout',cb:()=>openComposer()},{sep:1},{label:'Gea · asistente de IA',icon:'sparkles',cb:()=>toggleChat()},{label:'Cargar datos de ejemplo',icon:'layers',cb:loadSample}]],
  ['Vectorial',()=>{const g=[],seen={};for(const a of ALGS){if(!seen[a.group]){seen[a.group]={label:a.group,icon:'bolt',sub:[]};g.push(seen[a.group]);}seen[a.group].sub.push(menuAlg(a));}return g;}],
  ['Procesos',()=>[{label:'Modelador de procesos…',icon:'model',k:'⌘M',cb:()=>mbOpen()},{label:'Crear modelo con IA…',icon:'sparkles',cb:()=>{mbOpen();setTimeout(()=>$('#mbprompt')?.focus(),80);}},{label:'Modelos guardados',icon:'model',sub:[...Object.values(mbSaved()).map(m=>({label:m.name,cb:()=>mbOpen(JSON.parse(JSON.stringify(m)))})),...(Object.keys(mbSaved()).length?[{sep:1}]:[]),{label:'Plantillas',sub:MB_TEMPLATES.map(m=>({label:m.name,cb:()=>mbOpen(JSON.parse(JSON.stringify(m)))}))}]},{sep:1},{label:'Caja de herramientas',icon:'gear',k:'⌘⌥T',check:panelOn('tools'),cb:()=>togglePanel('tools')},{label:'Buscar algoritmo…',icon:'search',cb:()=>{togglePanel('tools',true);setTimeout(()=>$('#toolSearch')?.focus(),60);}}]],
  ['Ayuda',()=>[{label:'Instalar en el iPad y Drive…',icon:'drive',cb:installGuide},{label:'Ayuda y atajos',icon:'help',cb:showHelp},{label:'Acerca de GeoLab',icon:'info',cb:aboutDlg}]]
@@ -6228,7 +6248,7 @@ function renderToolbars(){
     g(Q('ident','Identificar objetos',()=>setTool('ident'),{color:'#3a6fd8',tool:'ident'}),Q('select','Seleccionar objetos',()=>setTool('select'),{color:'#c9a400',tool:'select'}),Q('deselect','Deseleccionar todo',()=>needLayer()&&setSelection(S.active,[]),{color:'#c9a400'}),
       Q('selexpr','Seleccionar por expresión…',()=>needLayer()&&openAlgDialog(algById('selexpr'),{input:S.active}),{color:'#c9a400'})),sep(),
     g(Q('table','Abrir tabla de atributos (F6)',()=>needLayer()&&openTable(S.active),{color:'#555'}),Q('fx','Calculadora de campos',()=>needLayer()&&openAlgDialog(algById('fieldcalc'),{input:S.active}),{color:'#6a4fb3'}),Q('sigma','Estadísticas del campo',()=>needLayer()&&statsSheet(S.active),{color:'#555'}),
-      Q('ruler','Medir línea',()=>{S.measure='line';setTool('measure');},{color:'#d9822b',tool:'measure',kind:'line'}),Q('measarea','Medir área',()=>{S.measure='area';setTool('measure');},{color:'#d9822b',tool:'measure',kind:'area'}),Q('pencil','Lápiz: dibujar puntos, líneas y polígonos con el Apple Pencil',()=>setTool('pencil'),{color:'#e5532d',tool:'pencil'})),sep(),g(Q('dash','Dashboard de una capa (tipo Power BI)',()=>openDash(),{color:'#e5532d'}),Q('earth','Google Earth Engine',openGee,{color:'#1a8f5a'})),sep(),
+      Q('ruler','Medir línea',()=>{S.measure='line';setTool('measure');},{color:'#d9822b',tool:'measure',kind:'line'}),Q('measarea','Medir área',()=>{S.measure='area';setTool('measure');},{color:'#d9822b',tool:'measure',kind:'area'}),Q('pencil','Lápiz: dibujar puntos, líneas y polígonos con el Apple Pencil',()=>setTool('pencil'),{color:'#e5532d',tool:'pencil'})),sep(),g(Q('note','Notas: texto, cuadros, imágenes y globos',e=>noteMenu(e.currentTarget,'map'),{color:'#8a4fd8'}),Q('dash','Dashboard de una capa (tipo Power BI)',()=>openDash(),{color:'#e5532d'}),Q('earth','Google Earth Engine',openGee,{color:'#1a8f5a'})),sep(),
     g(Q('addvec','Añadir capa vectorial…',()=>$('#fileIn').click(),{color:'#2e9d4f'}),Q('download','Guardar capa como…',()=>needLayer()&&openExportDialog(S.active),{color:'#555'}),Q('crs','SRC del proyecto',()=>openCrsPicker({title:'SRC del proyecto',current:S.projCrs,onPick:c=>setProjectCrs(c)}),{color:'#3a6fd8'})),sep(),
     g(Q('map','Mapas base (galería)',()=>openBasemaps(),{color:'#2e9d4f'}),Q('globe','Administrador de fuentes de datos (catálogo, WMS, ArcGIS REST…)',()=>openDSM(),{color:'#3a6fd8'}),Q('image','Exportar mapa como imagen (PNG con leyenda, escala y norte)',()=>openMapExport(),{color:'#8a4fd8'}),Q('model','Modelador de procesos (a mano o con IA)',()=>mbOpen(),{color:'#d9822b'})),sep(),
     g(Q('gear','Caja de herramientas de procesos',()=>togglePanel('tools'),{color:'#555'}),Q('sparkles','Gea · asistente de IA',()=>toggleChat(),{color:'#8a4fd8'})));
@@ -7715,7 +7735,7 @@ function openViewer3D(){
 function v3close(){if(!V3.open)return;document.body.classList.remove('v3open');V3.open=false;cancelAnimationFrame(V3.raf);window.removeEventListener('resize',v3resize);V3.r.dispose();V3.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();});V3.dom.remove();V3.scene=null;V3.groups={};V3.sel=null;V3.box=null;}
 function v3resize(){if(!V3.open)return;const w=V3.stage.clientWidth,h=V3.stage.clientHeight;V3.r.setSize(w,h,false);V3.cv.style.width=w+'px';V3.cv.style.height=h+'px';V3.camera.aspect=w/h;V3.camera.updateProjectionMatrix();V3.dirty=true;}
 function v3loop(){if(!V3.open)return;V3.raf=requestAnimationFrame(v3loop);if(!V3.dirty)return;V3.dirty=false;V3.r.shadowMap.enabled=V3.shadows;V3.sun.castShadow=V3.shadows;
-  v3sunUpdate();V3.r.render(V3.scene,V3.camera);}
+  v3sunUpdate();V3.r.render(V3.scene,V3.camera);if(typeof v3notesUpdate==='function')v3notesUpdate();}
 function v3sunUpdate(){const t=V3.cam.t,sd=V3.sunD||(V3.sunD=new THREE.Vector3(.5,.75,.35).normalize()),S0=V3.sunS||300,sn=V3.sun;sn.target.position.copy(t);sn.position.copy(t).addScaledVector(sd,S0*2);const sc=sn.shadow.camera;if(sc.right!==S0){sc.left=sc.bottom=-S0;sc.right=sc.top=S0;sc.near=1;sc.far=S0*5;sc.updateProjectionMatrix();}sn.target.updateMatrixWorld();}
 
 /* ---------- interfaz ---------- */
@@ -7723,19 +7743,21 @@ function v3ui(root){
   const B=(icn,t,cb,id)=>el('button',{class:'btn v3b',id,title:t,onclick:cb},icn);const T=(k,t,tip)=>el('button',{class:'btn v3b v3t','data-t':k,title:tip||t,onclick:()=>v3tool(k)},t);
   const top=el('div',{class:'cmp-top v3top'},el('button',{class:'btn',onclick:v3close},'✕ Cerrar'),el('b',{style:'margin:0 4px'},'Visor 3D'),
     T('nav','🖐 Navegar','Arrastra: orbitar · dos dedos: mover y acercar'),T('sel','👆 Seleccionar','Toca un objeto; arrástralo para moverlo'),T('draw','✏️ Dibujar','Dibuja sobre el suelo'),T('push','↕ Empujar/Tirar','Arrastra hacia arriba/abajo para dar altura'),T('place','🌳 Colocar','Coloca casas, árboles, animales…'),
-    el('i',{class:'cmp-sp'}),B('↶','Deshacer',v3undo),B('✏️ Lápiz: dedos navegan','Con el Apple Pencil dibujas, seleccionas y empujas; los dedos solo mueven la vista',e=>{V3.pen=!V3.pen;e.currentTarget.textContent=V3.pen?'✏️ Lápiz: dedos navegan':'✏️ Lápiz: dedos actúan';e.currentTarget.classList.toggle('primary',V3.pen);v3hint();},'v3pen'),B('✨ Gea','Pedirle a Gea que cree o coloque objetos 3D',()=>{document.body.classList.add('v3open');toggleChat(true);}),B('📂 Cargar capa ▾','Traer una capa del proyecto, de Corpocaldas, ArcGIS u OSM al visor 3D',e=>v3loadMenu(e.currentTarget)),B('Datos de prueba','Cargar finca, casas, animales, árboles y edificios de ejemplo',v3demo),B('Encuadrar','Encuadrar todo',()=>{v3fit();}),
+    el('i',{class:'cmp-sp'}),B('↶','Deshacer',v3undo),B('✏️ Lápiz: dedos navegan','Con el Apple Pencil dibujas, seleccionas y empujas; los dedos solo mueven la vista',e=>{V3.pen=!V3.pen;e.currentTarget.textContent=V3.pen?'✏️ Lápiz: dedos navegan':'✏️ Lápiz: dedos actúan';e.currentTarget.classList.toggle('primary',V3.pen);v3hint();},'v3pen'),B('📝 Nota ▾','Insertar texto, cuadros de información, imágenes y globos',e=>noteMenu(e.currentTarget,'3d')),B('✨ Gea','Pedirle a Gea que cree o coloque objetos 3D',()=>{document.body.classList.add('v3open');toggleChat(true);}),B('📂 Cargar capa ▾','Traer una capa del proyecto, de Corpocaldas, ArcGIS u OSM al visor 3D',e=>v3loadMenu(e.currentTarget)),B('Datos de prueba','Cargar finca, casas, animales, árboles y edificios de ejemplo',v3demo),B('Encuadrar','Encuadrar todo',()=>{v3fit();}),
     B('Capas ▾','Mostrar u ocultar capas en 3D',e=>v3layersMenu(e.currentTarget)),B('Vista ▾','Opciones de vista',e=>v3viewMenu(e.currentTarget)),B('Exportar ▾','Exportar',e=>v3exportMenu(e.currentTarget)));
   V3.cv=el('canvas',{class:'v3cv'});V3.stage=el('div',{class:'v3stage'},V3.cv,el('div',{class:'v3hint',id:'v3hint'}));V3.side=el('div',{class:'cmp-side v3side'});
   root.append(top,el('div',{class:'cmp-body'},V3.stage,V3.side));v3toolUI();top.querySelector('#v3pen')?.classList.add('primary');}
 function v3toolUI(){V3.dom.querySelectorAll('.v3t').forEach(b=>b.classList.toggle('primary',b.dataset.t===V3.tool));}
 function v3tool(k){V3.tool=k;V3.pts=[];v3preview();v3toolUI();v3panel();v3hint();}
-function v3hint(msg){const h=$('#v3hint');if(!h)return;const m={nav:'Arrastra para orbitar · dos dedos para mover/acercar',sel:'Toca un objeto para elegirlo · arrástralo para moverlo',draw:V3.pts.length?`${V3.pts.length} punto(s). Toca el primero o pulsa «Terminar» para cerrar`:'Toca el suelo, o traza a mano alzada con el Apple Pencil',push:'Elige un volumen y arrastra hacia arriba/abajo para cambiar su altura',place:`Toca el suelo para colocar: ${v3lib(V3.model).n}`};h.textContent=msg||m[V3.tool]||'';}
+function v3hint(msg){const h=$('#v3hint');if(!h)return;const m={nav:'Arrastra para orbitar · dos dedos para mover/acercar',sel:'Toca un objeto para elegirlo · arrástralo para moverlo',draw:V3.pts.length?`${V3.pts.length} punto(s). Toca el primero o pulsa «Terminar» para cerrar`:'Toca el suelo, o traza a mano alzada con el Apple Pencil',push:'Elige un volumen y arrastra hacia arriba/abajo para cambiar su altura',place:`Toca el suelo para colocar: ${v3lib(V3.model).n}`,note:'Toca el terreno donde quieres la nota'};h.textContent=msg||m[V3.tool]||'';}
 function v3menu(btn,items){popMenu?popMenu(btn,items):null;}
 function v3layersMenu(btn){v3menu(btn,S.layers.filter(l=>l.gt!=='none').map(l=>({label:(l.visible?'☑ ':'☐ ')+l.name,cb:()=>{setVisible(l,!l.visible);v3buildLayer(l);v3fixPick();V3.dirty=true;}})));}
 function v3viewMenu(btn){v3menu(btn,[{label:(V3.base?'☑':'☐')+' Mapa base de OpenStreetMap en el suelo',cb:()=>v3setBase(!V3.base)},{label:(V3.shadows?'☑':'☐')+' Sombras',cb:()=>{V3.shadows=!V3.shadows;V3.dirty=true;}},{label:(V3.grid?'☑':'☐')+' Cuadrícula (10 m)',cb:()=>{V3.grid=!V3.grid;V3.gridH.visible=V3.grid;V3.dirty=true;}},{label:'Vista desde arriba (planta)',cb:()=>{V3.cam.el=1.5;v3cam();}},{label:'Vista en perspectiva',cb:()=>{V3.cam.el=.75;v3cam();}}]);}
-function v3exportMenu(btn){v3menu(btn,[{label:'Modelo 3D (.glb)',cb:v3exportGlb},{label:'Imagen de la vista (.png)',cb:()=>{V3.dirty=true;V3.r.render(V3.scene,V3.camera);V3.cv.toBlob(b=>saveFile(b,'vista3d.png'));}},{sep:1},{label:'Importar modelos 3D (ArcGIS Pro: .glb .gltf .dae .obj .fbx .kmz)…',cb:v3importModel}]);}
-async function v3exportGlb(){busy('Generando .glb…');await sleep(30);try{const ex=new THREE.GLTFExporter();const g=new THREE.Group();g.add(V3.root.clone());g.traverse(o=>{if(o.isLineSegments)o.visible=false;});
-  const buf=await new Promise((ok,no)=>ex.parse(g,ok,no,{binary:true}));saveFile(new Blob([buf],{type:'model/gltf-binary'}),(S.projName||'modelo3d').replace(/[^\p{L}\p{N} _-]/gu,'_')+'.glb');}catch(e){console.error(e);toast('No pude exportar: '+e.message,'err');}finally{busy(false);}}
+function v3exportMenu(btn){v3menu(btn,[{label:'Paquete para SIG: ArcGIS Pro, QGIS… (.zip)',cb:v3exportGis},{label:'Proyecto de QGIS (.qgz)',cb:saveQgz},{label:'Modelo 3D (.glb)',cb:v3exportGlb},{label:'Imagen de la vista (.png)',cb:()=>{V3.dirty=true;V3.r.render(V3.scene,V3.camera);V3.cv.toBlob(b=>saveFile(b,'vista3d.png'));}},{sep:1},{label:'Importar modelos 3D (ArcGIS Pro: .glb .gltf .dae .obj .fbx .kmz)…',cb:v3importModel}]);}
+async function v3glbBuffer(){const ex=new THREE.GLTFExporter();const g=new THREE.Group();g.add(V3.root.clone());g.traverse(o=>{if(o.isLineSegments)o.visible=false;});
+  g.userData={geolab:{descripcion:'Modelo 3D de GeoLab en metros, origen local. Ejes: X = Este, Y = Arriba, Z = Sur (Norte = -Z).',origen_lon:V3.o.lon,origen_lat:V3.o.lat,altitud_origen_m:(typeof T3!=='undefined'&&T3.on&&T3.H)?T3.e0:0,crs_origen:'EPSG:4326'}};
+  return await new Promise((ok,no)=>ex.parse(g,ok,no,{binary:true}));}
+async function v3exportGlb(){busy('Generando .glb…');await sleep(30);try{const buf=await v3glbBuffer();saveFile(new Blob([buf],{type:'model/gltf-binary'}),(S.projName||'modelo3d').replace(/[^\p{L}\p{N} _-]/gu,'_')+'.glb');}catch(e){console.error(e);toast('No pude exportar: '+e.message,'err');}finally{busy(false);}}
 function v3importGlb(){const i=el('input',{type:'file',accept:'.glb,.gltf'});i.onchange=async()=>{const f=i.files[0];if(!f)return;busy('Leyendo modelo…');try{const buf=await f.arrayBuffer();const gl=await new Promise((ok,no)=>new THREE.GLTFLoader().parse(buf,'',ok,no));const o=gl.scene;const bb=new THREE.Box3().setFromObject(o);const sz=bb.getSize(new THREE.Vector3());const mx=Math.max(sz.x,sz.y,sz.z)||1;
     const wrap=new THREE.Group();o.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);wrap.add(o);const k='glb:'+f.name.replace(/\.[^.]+$/,'');V3.custom[k]={n:f.name.replace(/\.[^.]+$/,''),c:'Importados',s:mx.toFixed(1)+' m',obj:wrap};
     busy(false);V3.model=k;v3tool('place');toast(`«${f.name}» añadido a la biblioteca (mide ${mx.toFixed(1)} m; ajusta la escala al colocarlo)`,'ok');}catch(e){busy(false);toast('No pude leer el modelo: '+e.message,'err');}};i.click();}
@@ -7826,6 +7848,7 @@ function v3events(){const cv=V3.cv,ptr=new Map();let g=null;
     /* toque simple */
     if(V3.tool==='draw'){const p=v3groundPt(e);if(p)v3drawPt(p);}
     else if(V3.tool==='place'){const p=v3groundPt(e);if(p)v3placeAt(p);}
+    else if(V3.tool==='note'){const p=v3groundPt(e);if(p){NOTE.move?noteAt(v3ll(p.x,p.z)):noteAt(v3ll(p.x,p.z));}}
     else if(V3.tool==='sel'||V3.tool==='push'){const h=v3hit(e);v3select(h?{lid:h.lid,fid:h.fid}:null);}};
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);g=null;});
   document.addEventListener('keydown',v3key);}
@@ -7859,8 +7882,8 @@ function v3demo(){const rnd=v3rng(7);const c=map.getCenter();v3origin(c.lng,c.la
   const P=(x,z)=>v3ll(x,z),poly=(pts)=>{const r=pts.map(([x,z])=>P(x,z));r.push(r[0]);return{type:'Polygon',coordinates:[r]};},inside=(pg,x,z)=>{try{return turf.booleanPointInPolygon(turf.point(P(x,z)),turf.polygon(pg.coordinates));}catch(e){return false;}};
   const pot=[['Potrero norte',[[-170,-150],[-20,-150],[-20,-30],[-170,-30]],'#9bd08a'],['Potrero oriental',[[20,-150],[190,-140],[180,-20],[20,-30]],'#a8d98e'],['Potrero sur',[[-170,10],[-30,10],[-30,130],[-170,120]],'#8fc47c']];
   const pols=pot.map(([n,pts,col])=>({type:'Feature',properties:{nombre:n,tipo:'potrero',altura:0,color:col},geometry:poly(pts)}));
-  pols.push({type:'Feature',properties:{nombre:'Estanque',tipo:'agua',altura:0,color:'#6fb3e0'},geometry:poly(Array.from({length:24},(_,i)=>[90+28*Math.cos(i/24*6.283),70+16*Math.sin(i/24*6.283)]))});
-  pols.push({type:'Feature',properties:{nombre:'Cultivo de café',tipo:'cultivo',altura:0,color:'#7a9a4a'},geometry:poly([[40,20],[170,20],[170,50],[40,50]])});
+  pols.push({type:'Feature',properties:{nombre:'Cuerpo de agua',tipo:'agua',altura:0,color:'#6fb3e0'},geometry:poly(Array.from({length:24},(_,i)=>[90+28*Math.cos(i/24*6.283),70+16*Math.sin(i/24*6.283)]))});
+  pols.push({type:'Feature',properties:{nombre:'Cultivo',tipo:'cultivo',altura:0,color:'#7a9a4a'},geometry:poly([[40,20],[170,20],[170,50],[40,50]])});
   const bld=[['Bloque administrativo',[[-12,40],[12,40],[12,60],[-12,60]],13],['Edificio 1',[[60,100],[82,100],[82,118],[60,118]],19],['Torre',[[120,95],[134,95],[134,109],[120,109]],38],['Bodega',[[-10,75],[20,75],[20,90],[-10,90]],6]];
   const blds=bld.map(([n,pts,h])=>({type:'Feature',properties:{nombre:n,tipo:'edificación',altura:h,color:'#cfd3d8'},geometry:poly(pts)}));
   const casas=[['Casa principal de la finca','finca',-60,70,1.1,20],['Casa del mayordomo','casa',-90,95,1,-70],['Casa de jornaleros','casa',-110,60,.9,10],['Establo','galpon',-40,-8,1,0],['Galpón de aves','galpon',-130,-10,.6,0],['Silo','silo',-10,-5,1,0],['Casa vecina','casa',150,60,1,200]];
@@ -7877,7 +7900,7 @@ function v3demo(){const rnd=v3rng(7);const c=map.getCenter();v3origin(c.lng,c.la
     {type:'Feature',properties:{nombre:'Cerca potrero sur',tipo:'cerca',altura:1.4,ancho:.15,color:'#6b4a2f'},geometry:{type:'LineString',coordinates:[[-175,5],[-25,5],[-25,135],[-175,125],[-175,5]].map(([x,z])=>P(x,z))}}];
   const mk=(name,feats,col,gt)=>{const L=addLayer({name,features:feats,crs:'EPSG:4326'});if(gt==='polygon'){L.sym.fill=col;L.sym.fillOp=.8;}else if(gt==='line'){L.sym.stroke=col;}rebuild(L);return L;};
   S.layers.filter(l=>/\(prueba\)$/.test(l.name)).forEach(removeLayer);
-  mk('Potreros y agua (prueba)',pols,'#9bd08a','polygon');mk('Edificios (prueba)',blds,'#cfd3d8','polygon');mk('Casas y fincas (prueba)',casasF);mk('Árboles (prueba)',trees);mk('Animales (prueba)',ani);mk('Vías y cercas (prueba)',lines,'#8a6a45','line');
+  mk('Prueba · Áreas',pols,'#9bd08a','polygon');mk('Prueba · Edificios',blds,'#cfd3d8','polygon');mk('Prueba · Construcciones',casasF);mk('Prueba · Árboles',trees);mk('Prueba · Objetos',ani);mk('Prueba · Líneas',lines,'#8a6a45','line');
   v3buildAll();v3fit();renderLayers();v3panel();toast(`Datos de prueba: ${pols.length+blds.length} polígonos, ${casasF.length+trees.length+ani.length} puntos y ${lines.length} líneas`,'ok');}
 
 /* =====================================================================
@@ -8868,18 +8891,7 @@ function v3loadMenu(btn){
     {label:'Servicio ArcGIS REST…',cb:()=>openArcgis()},
     {label:'OpenStreetMap (edificios, vías)…',cb:()=>openOsm()},
     {label:'Abrir archivo (GeoJSON, Shapefile, KML)…',cb:()=>$('#fileIn').click()},{sep:1},
-    {label:'Plantación de ejemplo (polígono + cultivo)',icon:'sparkles',cb:v3plantacion},
-    {label:'Sembrar el polígono elegido…',cb:v3sowDialog}]);}
-async function v3plantacion(){
-  const c=V3.o||{lon:map.getCenter().lng,lat:map.getCenter().lat,kx:111320*Math.cos(map.getCenter().lat*Math.PI/180),ky:110574};
-  const w=140/2,h=90/2,sk=14;const P=(x,z)=>[c.lon+x/c.kx,c.lat-z/c.ky];
-  const ring=[P(-w,-h),P(w,-h+sk),P(w-10,h),P(-w+6,h-sk*.6)];ring.push(ring[0]);
-  S.layers.filter(l=>/^Plantación \(ejemplo\)/.test(l.name)||l.name==='Cultivo (ejemplo)').forEach(removeLayer);
-  const poly=addLayer({name:'Plantación (ejemplo)',features:[{type:'Feature',properties:{nombre:'Plantación de café',tipo:'plantación',altura:0,color:'#b7d38a'},geometry:{type:'Polygon',coordinates:[ring]}}],crs:'EPSG:4326',silent:true});poly.sym.fill='#b7d38a';poly.sym.fillOp=.85;rebuild(poly);
-  setSelection(poly,[poly.fc.features[0]._fid],'new');
-  await TOOLS.colocar_modelos_3d({modelo:'cafe',dentro_de:poly.name,espaciado_m:3,escala_min:.9,escala_max:1.15,nombre:'Cafeto',capa_destino:'Cultivo (ejemplo)',tipo:'cultivo'});
-  await TOOLS.colocar_modelos_3d({modelo:'arbol',dentro_de:poly.name,espaciado_m:14,escala_min:1,escala_max:1.5,nombre:'Árbol de sombrío',capa_destino:'Sombrío (ejemplo)'});
-  setSelection(poly,[],'new');if(V3.open){v3focusLayers(S.layers.filter(l=>/\(ejemplo\)$/.test(l.name)));}else toast('Plantación de ejemplo creada; ábrela en el visor 3D','ok');}
+    {label:'Datos de prueba',icon:'sparkles',cb:v3demo},{label:'Sembrar el polígono elegido…',cb:v3sowDialog}]);}
 function v3sowDialog(){
   const polys=S.layers.filter(l=>l.gt==='polygon');if(!polys.length){toast('No hay capas de polígonos. Dibuja uno o carga una capa.','err');return;}
   const sel=V3.sel&&S.layers.find(l=>l.id===V3.sel.lid&&l.gt==='polygon');
@@ -9114,7 +9126,7 @@ const Q4326={p4:'+proj=longlat +datum=WGS84 +no_defs',d:'WGS 84',pa:'longlat',ge
 function qProjSrs(){const code=S.projCrs||'EPSG:4326',id=+String(code).replace(/\D/g,'')||4326,info=(typeof crsInfo==='function'&&crsInfo(code))||{},geo=!crsIsProj(code);return{id,geo,xml:qSrs({p4:info.p4||'',wkt:info.wkt||'',d:info.name||info.short||code,geo},id)};}
 const qid=(n,i)=>('l_'+n.replace(/[^a-z0-9]+/gi,'_').slice(0,24)+'_'+i+'_'+Math.random().toString(36).slice(2,8));
 async function buildQgz(){
-  const zip=new JSZip(),data=zip.folder('data'),used=new Set(),layers=[...S.layers].filter(l=>l.fc.features.length||true),ents=[];
+  const zip=new JSZip(),data=zip.folder('data'),used=new Set(),layers=[...S.layers,...(S.notes&&S.notes.length?[{name:'Notas',gt:'point',visible:true,opacity:1,crs:'EPSG:4326',sym:defaultSym('point'),fc:{features:S.notes.map(n=>({type:'Feature',properties:{tipo:n.type,titulo:n.title,texto:n.text},geometry:{type:'Point',coordinates:[n.lon,n.lat]}}))}}]:[])],ents=[];
   const ps=qProjSrs();const toP=ps.geo?(c=>c):xform('EPSG:4326',S.projCrs);let ext=[1e18,1e18,-1e18,-1e18];
   layers.forEach((L0,i)=>{let base=(L0.name||'capa').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'')||'capa';let nm=base,k=2;while(used.has(nm))nm=base+'_'+k++;used.add(nm);
     const fc={type:'FeatureCollection',name:nm,features:L0.fc.features.filter(f=>f.geometry).map(f=>({type:'Feature',properties:f.properties||{},geometry:f.geometry}))};
@@ -9161,7 +9173,7 @@ function geBuild(){
   const tools=bs.filter(b=>b.classList.contains('v3t')),undo=by('↶'),pen=by('✏️ Lápiz'),gea=by('✨'),demo=by('Datos'),fit=by('Encuadrar');
   const body=root.querySelector('.cmp-body');top.style.display='none';
   /* herramientas flotantes (arriba, centro) */
-  const tl=el('div',{class:'ge-tools'},...tools,undo,pen);
+  const tl=el('div',{class:'ge-tools'},...tools,by('📝'),undo,pen);
   /* barra lateral */
   const rail=el('div',{class:'ge-rail'},
     geBtn('✕','Cerrar',v3close,'ge-x'),
@@ -9195,11 +9207,152 @@ function geTab(k){if(k)GE.tab=k;const P=GE.panel;if(!P)return;P.classList.toggle
 function geLayers(){const c=GE.pCap;if(!c)return;c.innerHTML='';
   const ls=S.layers.filter(l=>l.gt!=='none');
   c.append(el('div',{class:'ge-h'},'Proyecto · '+S.projName),...(ls.length?ls.map(l=>el('div',{class:'ge-l'},el('input',{type:'checkbox',checked:l.visible,onchange:e=>{setVisible(l,e.target.checked);v3buildLayer(l);v3fixPick();V3.dirty=true;}}),el('span',{class:'ge-ln',title:'Ir a la capa',onclick:()=>v3focusLayers([l])},l.name),el('small',{class:'muted'},String(l.fc.features.length)))):[el('div',{class:'muted',style:'padding:6px 2px'},'Aún no hay capas. Carga una o usa los datos de prueba.')]),
-    el('div',{class:'ge-acts'},el('button',{class:'btn',onclick:e=>v3loadMenu(e.currentTarget)},'＋ Cargar capa'),el('button',{class:'btn',onclick:v3plantacion},'Plantación de ejemplo'),el('button',{class:'btn',onclick:v3demo},'Datos de prueba')));}
+    el('div',{class:'ge-acts'},el('button',{class:'btn',onclick:e=>v3loadMenu(e.currentTarget)},'＋ Cargar capa'),el('button',{class:'btn',onclick:v3demo},'Datos de prueba')));}
 function geFly(lon,lat){if(!V3.open)return;const o=V3.o,dx=(lon-o.lon)*o.kx,dz=-(lat-o.lat)*o.ky;
   if(Math.hypot(dx,dz)<T3.half*.7){V3.cam.t.set(dx,0,dz);V3.cam.d=Math.min(V3.cam.d,900);v3cam();}
   else{v3origin(lon,lat);V3.cam.t=new THREE.Vector3(0,0,0);V3.cam.d=1200;V3.cam.el=.6;v3cam();}
   toast(`${lat.toFixed(5)}°, ${lon.toFixed(5)}°`,'ok');}
+
+/* =====================================================================
+   Notas tipo Felt: texto, cuadros de información, imágenes y globos
+   (popup al tocar). Georreferenciadas: se ven en el mapa y en el 3D.
+   También: popup de atributos por capa (con imágenes si el campo es una URL).
+   ===================================================================== */
+Object.assign(ICONS,{note:'<path d="M5 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-7l-4 4v-4H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 8h8M8 12h5"/>'});
+S.notes=S.notes||[];
+const NOTE={arm:null,move:null,mk:{},sel:null,uid:1};
+const NOTE_COL=['#1a73e8','#e5532d','#2e9d4f','#f5a524','#8a4fd8','#111827'];
+const NOTE_TYPES={text:{n:'Texto',i:'🅣'},card:{n:'Cuadro de información',i:'ℹ️'},image:{n:'Imagen',i:'🖼'},balloon:{n:'Globo',i:'💬'}};
+const noteUrl=s=>/^(https?:\/\/|data:image\/)/i.test(String(s||'').trim());
+function noteWrap(n,mode){
+  const T=n.type,pop=!!n.popup&&T!=='text'&&T!=='image'||(!!n.popup&&(T==='text'||T==='image'));
+  const w=el('div',{class:`nt nt-${T}${pop?' popmode':''}${NOTE.sel===n.id?' sel':''}${n.open?' open':''}`,'data-id':n.id,style:`--c:${n.color||NOTE_COL[0]}`});
+  const box=el('div',{class:'nt-box'});
+  if(T!=='image'&&T!=='text'&&n.title)box.append(el('div',{class:'nt-h'},n.title));
+  if(T==='text'){box.append(el('div',{class:'nt-txt',style:`font-size:${n.size||16}px`},n.text||n.title||'Texto'));}
+  else{if(n.img)box.append(el('img',{class:'nt-img',src:n.img,style:`width:${n.w||220}px`,draggable:false}));
+    if(T==='image'&&n.title)box.append(el('div',{class:'nt-cap'},n.title));
+    if(n.text)box.append(el('div',{class:'nt-b'},n.text));}
+  const act=el('div',{class:'nt-act'},el('button',{title:'Editar',onclick:e=>{e.stopPropagation();noteEdit(n);}},'✎'),el('button',{title:'Mover: toca el nuevo lugar',onclick:e=>{e.stopPropagation();NOTE.move=n.id;toast('Toca el lugar nuevo de la nota');}},'⌖'),el('button',{title:'Quitar',onclick:e=>{e.stopPropagation();noteDelete(n.id);}},'🗑'));
+  box.append(act);
+  const pin=el('div',{class:'nt-pin',title:n.title||NOTE_TYPES[T].n},NOTE_TYPES[T].i);
+  w.append(box,pin,el('div',{class:'nt-dot'}));
+  w.addEventListener('click',e=>{e.stopPropagation();if(NOTE.move||NOTE.arm)return;
+    if(pop){n.open=!n.open;NOTE.sel=n.open?n.id:null;}else NOTE.sel=NOTE.sel===n.id?null:n.id;noteRefresh();});
+  ['pointerdown','dblclick','wheel'].forEach(ev=>w.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+  return w;}
+function noteRefresh(){noteRenderAll(true);}
+function noteRenderAll(){
+  for(const m of Object.values(NOTE.mk))m.remove();NOTE.mk={};
+  if(typeof map==='undefined'||!map)return;if(!map.getPane('notes')){const p=map.createPane('notes');p.style.zIndex=680;}
+  for(const n of S.notes){const m=L.marker([n.lat,n.lon],{icon:L.divIcon({className:'nt-leaf',html:'',iconSize:[0,0]}),pane:'notes',keyboard:false,zIndexOffset:n.id});m.addTo(map);m.getElement().append(noteWrap(n,'map'));L.DomEvent.disableClickPropagation(m.getElement());NOTE.mk[n.id]=m;}
+  if(V3.open)v3notesBuild();noteList();}
+/* ---- 3D: capa de HTML proyectada ---- */
+function v3notesBuild(){if(!V3.stage)return;let L0=V3.stage.querySelector('.v3notes');if(!L0){L0=el('div',{class:'v3notes'});V3.stage.append(L0);}L0.innerHTML='';V3.nodes={};
+  for(const n of S.notes){const w=noteWrap(n,'3d');w.classList.add('nt3');L0.append(w);V3.nodes[n.id]={w,n};}V3.dirty=true;v3notesUpdate();}
+function v3notesUpdate(){if(!V3.open||!V3.nodes||!V3.o)return;const cv=V3.cv,W=cv.clientWidth,H=cv.clientHeight,v=new THREE.Vector3();
+  for(const k in V3.nodes){const{w,n}=V3.nodes[k],[x,z]=v3xz([n.lon,n.lat]);v.set(x,(typeof v3h==='function'?v3h(x,z):0)+(+n.z||0),z).project(V3.camera);
+    const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.15&&Math.abs(v.y)<1.15;w.style.display=vis?'':'none';if(vis)w.style.transform=`translate(${(v.x+1)/2*W}px,${(1-v.y)/2*H}px)`;}}
+/* ---- crear / editar ---- */
+function noteMenu(anchor,where){popMenu(anchor,[...Object.entries(NOTE_TYPES).map(([k,t])=>({label:`${t.i}  ${t.n}`,cb:()=>noteArm(k,where)})),{sep:1},{label:'Lista de notas…',cb:noteListDlg}]);}
+function noteArm(type,where){NOTE.arm=type;NOTE.where=where;const msg=`Toca ${where==='3d'?'el terreno':'el mapa'} donde quieres la nota`;toast(msg);if(where==='3d'){V3.tool='note';v3toolUI&&v3toolUI();v3hint(msg);}else{map.getContainer().style.cursor='crosshair';map.once('click',e=>{if(NOTE.arm)noteAt([e.latlng.lng,e.latlng.lat]);});}}
+function noteAt(ll,z){
+  if(NOTE.move){const n=S.notes.find(x=>x.id===NOTE.move);NOTE.move=null;if(n){n.lon=ll[0];n.lat=ll[1];noteRenderAll();}return;}
+  const type=NOTE.arm;if(!type)return;NOTE.arm=null;try{map.getContainer().style.cursor='';}catch(e){}if(V3.open){V3.tool='nav';v3toolUI&&v3toolUI();v3hint();}
+  const n={id:NOTE.uid++,type,lon:ll[0],lat:ll[1],z:0,title:'',text:'',img:'',w:220,size:16,color:NOTE_COL[0],popup:type==='balloon'};noteEdit(n,true);}
+async function noteImgData(file){const url=URL.createObjectURL(file);const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url;});const k=Math.min(1,900/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url);return cv.toDataURL('image/jpeg',.82);}
+function noteEdit(n,isNew){
+  const d={...n};const row=(l,c)=>el('div',{class:'frow'},el('label',{},l),c);
+  const tp=el('select',{style:'width:100%'},...Object.entries(NOTE_TYPES).map(([k,t])=>{const o=el('option',{value:k},t.n);if(k===d.type)o.selected=true;return o;}));
+  const ti=el('input',{type:'text',value:d.title,style:'width:100%',placeholder:'Título'}),tx=el('textarea',{rows:4,style:'width:100%',placeholder:'Texto…'});tx.value=d.text||'';
+  const prev=el('img',{class:'nt-prev',style:d.img?'':'display:none',src:d.img||''});
+  const fi=el('input',{type:'file',accept:'image/*',style:'width:100%'});fi.addEventListener('change',async()=>{if(!fi.files[0])return;try{d.img=await noteImgData(fi.files[0]);prev.src=d.img;prev.style.display='';}catch(e){toast('No pude leer la imagen','err');}});
+  const url=el('input',{type:'text',placeholder:'o pega la dirección (URL) de una imagen',style:'width:100%',value:noteUrl(d.img)&&!/^data:/.test(d.img)?d.img:''});url.addEventListener('change',()=>{if(url.value.trim()){d.img=url.value.trim();prev.src=d.img;prev.style.display='';}});
+  const rm=el('button',{class:'btn',onclick:()=>{d.img='';prev.style.display='none';url.value='';fi.value='';}},'Quitar imagen');
+  const cols=el('div',{class:'nt-cols'},...NOTE_COL.map(c=>el('button',{class:'nt-sw'+(c===d.color?' on':''),style:`background:${c}`,onclick:e=>{d.color=c;cols.querySelectorAll('.nt-sw').forEach(b=>b.classList.toggle('on',b===e.currentTarget));}})));
+  const pop=el('input',{type:'checkbox',checked:!!d.popup}),sz=el('input',{type:'number',min:10,max:80,value:d.size||16,style:'width:100%'}),wi=el('input',{type:'number',min:60,max:600,value:d.w||220,style:'width:100%'}),zz=el('input',{type:'number',step:'any',value:d.z||0,style:'width:100%'});
+  const body=el('div',{class:'form'},row('Tipo',tp),row('Título',ti),row('Texto',tx),row('Imagen',el('div',{},fi,url,prev,rm)),row('Color',cols),row('Tamaño del texto (pt)',sz),row('Ancho de la imagen (px)',wi),
+    el('label',{class:'inl nt-pop'},pop,el('span',{},' Mostrar como globo emergente: se ve un pin y el contenido aparece al tocarlo')),row('Altura sobre el terreno (m) · para el visor 3D',zz));
+  sheet({title:isNew?'Nueva nota':'Editar nota',width:520,body,actions:[{label:'Cancelar'},...(isNew?[]:[{label:'Eliminar',danger:true,cb:()=>{noteDelete(n.id);}}]),{label:'Guardar',primary:true,cb:()=>{
+    Object.assign(d,{type:tp.value,title:ti.value.trim(),text:tx.value.trim(),popup:pop.checked,size:+sz.value||16,w:+wi.value||220,z:+zz.value||0});if(!d.title&&!d.text&&!d.img){toast('La nota está vacía','err');return false;}
+    if(isNew)S.notes.push(d);else Object.assign(n,d);NOTE.sel=d.id;noteRenderAll();}}]});}
+function noteDelete(id){S.notes=S.notes.filter(n=>n.id!==id);if(NOTE.sel===id)NOTE.sel=null;noteRenderAll();}
+function noteListDlg(){const b=el('div',{class:'doc-list'});const draw=()=>{b.innerHTML='';if(!S.notes.length)b.append(el('div',{class:'muted'},'Aún no hay notas. Usa «Nota» para insertar texto, cuadros, imágenes o globos.'));
+  S.notes.forEach(n=>b.append(el('div',{class:'doc-it',onclick:()=>{map.flyTo([n.lat,n.lon],Math.max(map.getZoom(),16));if(V3.open&&typeof geFly==='function')geFly(n.lon,n.lat);}},el('b',{},`${NOTE_TYPES[n.type].i} ${n.title||n.text?.slice(0,40)||NOTE_TYPES[n.type].n}`),el('span',{class:'muted'},` · ${n.lat.toFixed(5)}, ${n.lon.toFixed(5)}${n.popup?' · globo':''}`),el('div',{},el('button',{class:'btn',onclick:e=>{e.stopPropagation();noteEdit(n);}},'Editar'),' ',el('button',{class:'btn',onclick:e=>{e.stopPropagation();noteDelete(n.id);draw();}},'Quitar')))));};draw();
+  sheet({title:'Notas del proyecto',width:520,body:b,actions:[{label:'Convertir en capa de puntos',cb:()=>{if(!S.notes.length)return false;const L0=addLayer({name:'Notas',features:S.notes.map(n=>({type:'Feature',properties:{tipo:n.type,titulo:n.title,texto:n.text,imagen:n.img?'sí':'',globo:n.popup?'sí':'no'},geometry:{type:'Point',coordinates:[n.lon,n.lat]}})),crs:'EPSG:4326',silent:true});toast('Capa «Notas» creada','ok');}},{label:'Cerrar',primary:true}]});}
+function noteList(){/* hook para paneles */}
+/* ---- popup de atributos por capa ---- */
+function popupHtml(L0,f){const cf=L0.sym.popup||{};const keys=(cf.fields&&cf.fields.length?cf.fields:fieldsOf(L0));const root=el('div',{class:'lp'});const t=cf.title&&f.properties?.[cf.title];root.append(el('div',{class:'lp-h'},t!=null&&t!==''?String(t):L0.name));
+  for(const k of keys){const v=f.properties?.[k];if(v==null||v==='')continue;if(noteUrl(v)&&/\.(png|jpe?g|gif|webp|svg)(\?|$)|^data:image/i.test(String(v)))root.append(el('img',{class:'lp-img',src:String(v)}));else root.append(el('div',{class:'lp-r'},el('b',{},k+': '),noteUrl(v)?el('a',{href:String(v),target:'_blank',rel:'noopener'},'abrir enlace'):String(v)));}
+  return root;}
+function layerPopupDlg(L0){L0=L0||S.active;if(!L0){toast('Elige una capa','err');return;}const cf=L0.sym.popup||(L0.sym.popup={on:false,title:'',fields:[]});const fs=fieldsOf(L0);
+  const on=el('input',{type:'checkbox',checked:cf.on}),ti=el('select',{style:'width:100%'},el('option',{value:''},'(nombre de la capa)'),...fs.map(k=>{const o=el('option',{value:k},k);if(k===cf.title)o.selected=true;return o;}));
+  const chk=fs.map(k=>({k,c:el('input',{type:'checkbox',checked:!cf.fields?.length||cf.fields.includes(k)})}));
+  sheet({title:'Popup de «'+L0.name+'»',width:480,body:el('div',{class:'form'},el('label',{class:'inl'},on,el('span',{},' Mostrar popup al tocar un objeto de esta capa (en el mapa y en el 3D)')),el('div',{class:'frow'},el('label',{},'Campo del título'),ti),el('b',{},'Campos a mostrar'),el('div',{class:'doc-refs'},...chk.map(x=>el('label',{class:'doc-ref'},x.c,el('span',{},x.k)))),el('p',{class:'muted',style:'font-size:12px'},'Si un campo contiene la dirección de una imagen (.jpg, .png…), el popup la muestra.')),
+    actions:[{label:'Cancelar'},{label:'Guardar',primary:true,cb:()=>{cf.on=on.checked;cf.title=ti.value;const sel=chk.filter(x=>x.c.checked).map(x=>x.k);cf.fields=sel.length===fs.length?[]:sel;toast(cf.on?'Popup activado':'Popup desactivado','ok');}}]});}
+function noteInit(){noteRenderAll();
+  map.on('click',e=>{if(NOTE.arm||NOTE.move){if(NOTE.move)noteAt([e.latlng.lng,e.latlng.lat]);return;}
+    if(NOTE.sel!=null){NOTE.sel=null;for(const n of S.notes)if(n.open)n.open=false;noteRefresh();}
+    if(S.tool==='ident')return;for(const l of S.layers){if(!l.visible||l.gt==='none'||!l.sym.popup?.on)continue;const h=hitTest(l,e.latlng);if(h.length){L.popup({maxWidth:320,className:'lp-pop'}).setLatLng(e.latlng).setContent(popupHtml(l,h[0])).openOn(map);return;}}});}
+/* 3D: popup de capa al seleccionar */
+{const _vs=v3select;v3select=function(s){_vs(s);document.querySelectorAll('.v3lp').forEach(e=>e.remove());if(!s)return;const l=S.layers.find(x=>x.id===s.lid);if(!l||!l.sym.popup?.on)return;const f=l.fc.features.find(x=>x._fid===s.fid);if(!f)return;
+  const o=V3.groups[s.lid]?.children.find(c=>c.userData.fid===s.fid);if(!o)return;const b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3());c.y=b.max.y;c.project(V3.camera);
+  const W=V3.cv.clientWidth,H=V3.cv.clientHeight,card=el('div',{class:'v3lp nt-box',style:`left:${(c.x+1)/2*W}px;top:${(1-c.y)/2*H}px`},popupHtml(l,f),el('button',{class:'nt-x',onclick:()=>card.remove()},'✕'));V3.stage.append(card);};}
+/* proyecto */
+{const _np=newProject;newProject=function(){_np();setTimeout(()=>{if(!S.layers.length){S.notes=[];noteRenderAll();}},400);};}
+
+/* =====================================================================
+   Paquete de exportación del 3D para abrirlo en cualquier SIG:
+   GeoJSON + Shapefile (con campos de altura/modelo), KML extruido,
+   modelo .glb georreferenciado, proyecto .qgz y guía para ArcGIS Pro.
+   ===================================================================== */
+function kmlExtruded(){
+  const col=h=>{let x=String(h||'#cccccc').replace('#','');if(x.length===3)x=x.split('').map(c=>c+c).join('');return'ff'+x.slice(4,6)+x.slice(2,4)+x.slice(0,2);};
+  const co=(c,z)=>`${c[0]},${c[1]},${z}`;let out=`<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${qx(S.projName)}</name>`;
+  for(const L0 of S.layers){if(L0.gt==='none')continue;out+=`<Folder><name>${qx(L0.name)}</name>`;
+    for(const f of L0.fc.features){const g=f.geometry;if(!g)continue;const p=f.properties||{},h=v3alt(f),c=col(p.color||L0.sym.fill);const nm=qx(p.nombre||p.name||p.NOMBRE||L0.name);
+      const ed=Object.entries(p).slice(0,25).map(([k,v])=>`<Data name="${qx(k)}"><value>${qx(v)}</value></Data>`).join('');
+      const st=`<Style><PolyStyle><color>${'cc'+c.slice(2)}</color></PolyStyle><LineStyle><color>${c}</color><width>${Math.max(1,P3(f,'ancho',2))}</width></LineStyle><IconStyle><color>${c}</color></IconStyle></Style>`;
+      const poly=r=>`<Polygon><extrude>${h>0?1:0}</extrude><altitudeMode>${h>0?'relativeToGround':'clampToGround'}</altitudeMode>${r.map((ring,i)=>`<${i?'innerBoundaryIs':'outerBoundaryIs'}><LinearRing><coordinates>${ring.map(x=>co(x,h)).join(' ')}</coordinates></LinearRing></${i?'innerBoundaryIs':'outerBoundaryIs'}>`).join('')}</Polygon>`;
+      let geom='';if(g.type==='Polygon')geom=poly(g.coordinates);else if(g.type==='MultiPolygon')geom='<MultiGeometry>'+g.coordinates.map(poly).join('')+'</MultiGeometry>';
+      else if(g.type==='LineString')geom=`<LineString><tessellate>1</tessellate><altitudeMode>clampToGround</altitudeMode><coordinates>${g.coordinates.map(x=>co(x,0)).join(' ')}</coordinates></LineString>`;
+      else if(g.type==='MultiLineString')geom='<MultiGeometry>'+g.coordinates.map(l=>`<LineString><tessellate>1</tessellate><coordinates>${l.map(x=>co(x,0)).join(' ')}</coordinates></LineString>`).join('')+'</MultiGeometry>';
+      else if(g.type==='Point')geom=`<Point><altitudeMode>relativeToGround</altitudeMode><coordinates>${co(g.coordinates,P3(f,'z',0))}</coordinates></Point>`;else continue;
+      out+=`<Placemark><name>${nm}</name>${st}<ExtendedData>${ed}</ExtendedData>${geom}</Placemark>`;}
+    out+='</Folder>';}
+  return out+'</Document></kml>';}
+async function v3exportGis(){
+  if(!S.layers.length){toast('No hay capas para exportar','err');return;}busy('Preparando paquete para SIG…');await sleep(30);
+  try{const zip=new JSZip(),gj=zip.folder('geojson'),sh=zip.folder('shapefile'),used=new Set();
+    for(const l of S.layers){if(l.gt==='none'&&!l.fc.features.length)continue;let base=(l.name||'capa').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'')||'capa';let nm=base,k=2;while(used.has(nm))nm=base+'_'+k++;used.add(nm);
+      gj.file(nm+'.geojson',JSON.stringify({type:'FeatureCollection',name:nm,features:l.fc.features.filter(f=>f.geometry).map(f=>({type:'Feature',properties:f.properties||{},geometry:f.geometry}))}));
+      try{const r=await buildExport(l,{format:'shp',crs:'EPSG:4326',onlySel:false,filename:nm});const z=await JSZip.loadAsync(r.blob);for(const n of Object.keys(z.files))if(!z.files[n].dir)sh.file(n.split('/').pop(),await z.files[n].async('uint8array'));}catch(e){console.warn('shp',l.name,e);}}
+    zip.file('objetos_3d.kml',kmlExtruded());
+    if(V3.open&&V3.root){try{zip.file('modelo_3d.glb',await v3glbBuffer());}catch(e){console.warn('glb',e);}}
+    try{const q=await buildQgz();zip.file(q.name,q.blob);}catch(e){console.warn('qgz',e);}
+    const o=V3.o||{lon:0,lat:0},z0=(typeof T3!=='undefined'&&T3.on&&T3.H)?T3.e0.toFixed(1):'0';
+    zip.file('georreferencia.json',JSON.stringify({sistema_de_coordenadas_de_los_datos:'EPSG:4326 (WGS 84)',origen_del_modelo_3d:{lon:o.lon,lat:o.lat,altitud_m_snm:+z0},ejes_modelo_glb:'X=Este, Y=Arriba, Z=Sur (Norte=-Z), unidades=metros',campos_de_altura:'altura (m) para extruir polígonos; z (m) elevación de puntos; modelo, escala y rot para objetos 3D',proyecto_srs:S.projCrs},null,2));
+    zip.file('LEEME_SIG.txt',`PAQUETE PARA SIG · exportado desde GeoLab
+Proyecto: ${S.projName}
+
+Contenido
+- geojson/        capas en GeoJSON (WGS 84, EPSG:4326)
+- shapefile/      las mismas capas en Shapefile (.shp .shx .dbf .prj)
+- objetos_3d.kml  polígonos extruidos por el campo «altura» (Google Earth, ArcGIS Pro, QGIS)
+- modelo_3d.glb   escena 3D en metros (si exportaste con el visor 3D abierto)
+- *.qgz           proyecto de QGIS con simbología
+- georreferencia.json  origen y ejes del modelo 3D
+
+ArcGIS Pro
+ 1. Capas 2D: Mapa > Agregar datos, o la herramienta «JSON a entidades» (geojson) / «Copiar entidades» (shapefile).
+ 2. Extruir edificios: en la capa, Propiedades > Visualización > Extrusión, campo «altura» (tipo: base height / máxima altura).
+ 3. KML: herramienta «KML a capa» con objetos_3d.kml.
+ 4. Modelo .glb: herramienta «Importar archivos 3D» (3D Analyst) y ubícalo en el origen indicado en georreferencia.json (Este = +X, Norte = -Z).
+QGIS: abre el .qgz o arrastra los GeoJSON/Shapefile; 3D: Vista > Vista de mapa 3D con extrusión por «altura».
+Google Earth / otros SIG: abre objetos_3d.kml o los GeoJSON.
+`);
+    saveFile(await zip.generateAsync({type:'blob',compression:'DEFLATE'}),(S.projName||'proyecto').replace(/[^\p{L}\p{N} _-]/gu,'_')+'_para_SIG.zip');toast('Paquete para SIG guardado (GeoJSON, Shapefile, KML, GLB, QGZ y guía)','ok');}
+  catch(e){console.error(e);toast('No pude crear el paquete: '+e.message,'err');}finally{busy(false);}}
 
 /* =====================================================================
    Acceso: usuario y contraseña que se piden SIEMPRE al abrir (Chrome,
@@ -9238,7 +9391,7 @@ function authInit(){
 function boot(){
   let th=null;try{th=localStorage.getItem('gl_theme');}catch(e){}
   document.documentElement.dataset.theme=th||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
-  authInit();initMap();penInit();renderTitle();renderMenubar();renderToolbars();renderDocks();renderStatus();setTool('pan');updateStatusView();updateStatusSel();initAssistant();setTimeout(()=>{autoInit();initPWA();},700);
+  authInit();initMap();penInit();noteInit();renderTitle();renderMenubar();renderToolbars();renderDocks();renderStatus();setTool('pan');updateStatusView();updateStatusSel();initAssistant();setTimeout(()=>{autoInit();initPWA();},700);
   if(innerWidth<=980){$('#left').classList.add('hide');$('#right').classList.add('hide');}else if(innerWidth<1180){$('#right').classList.add('hide');}
   const fi=$('#fileIn');fi.addEventListener('change',()=>{if(fi.files.length)loadFiles(fi.files);fi.value='';});
   let dc=0;const drop=$('#drop');
