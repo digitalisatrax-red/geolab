@@ -1408,6 +1408,30 @@ body.pan-drag{cursor:col-resize;-webkit-user-select:none;user-select:none}
 /* iPad: ventanas y paneles respetan la franja translúcida superior (hora / controles de ventana) */
 @media (pointer:coarse){.sheet-bd{padding-top:calc(var(--tsafe) + 44px)}.sheet{max-height:calc(100dvh - var(--tsafe) - 90px)}}
 
+/* ---- Centro de ayuda ---- */
+.hlpbtn{position:fixed;right:14px;bottom:166px;z-index:640;width:46px;height:46px;border-radius:23px;border:0;background:#2d6cdf;color:#fff;font-size:24px;font-weight:700;box-shadow:0 3px 14px rgba(0,0,0,.3);touch-action:manipulation}
+#hlp{position:fixed;z-index:1400;top:calc(var(--tsafe) + 6px);bottom:8px;max-width:94vw;display:flex;flex-direction:column;background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.35);overflow:hidden;transition:transform .18s ease,opacity .18s;opacity:0}
+#hlp.side-right{right:8px;transform:translateX(30px)}#hlp.side-left{left:8px;transform:translateX(-30px)}
+#hlp.in{opacity:1;transform:none}
+#hlp.w0{width:340px}#hlp.w1{width:440px}#hlp.w2{width:600px}
+.hlp-top{display:flex;align-items:center;gap:6px;padding:10px 10px 6px 14px;font-size:15px}.hlp-top .sp{flex:1}
+.hlp-top .tb{min-width:40px;min-height:40px;font-size:18px}
+.hlp-sw{padding:0 12px 6px}.hlp-s{width:100%;height:42px;font-size:16px;border-radius:10px;border:1px solid var(--line);padding:0 12px;background:var(--bg,#fff);color:inherit}
+.hlp-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 12px 8px;-webkit-overflow-scrolling:touch}
+.hlp-chip{flex:none;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:transparent;color:inherit;font-size:14px}
+.hlp-chip.on{background:#2d6cdf;border-color:#2d6cdf;color:#fff}
+.hlp-b{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 12px 16px}
+.hlp-card{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;overflow:hidden}
+.hlp-h{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:8px 12px;background:transparent;border:0;color:inherit;text-align:left;font-size:15px}
+.hlp-h b{flex:1;font-weight:600}.hlp-c{font-size:11px;color:#2d6cdf;text-transform:uppercase;letter-spacing:.03em;flex:none;max-width:84px}
+.hlp-bd{padding:0 14px 12px;font-size:14px;line-height:1.45}
+.hlp-q{margin:0 0 8px;font-weight:500}.hlp-bd ol{margin:0 0 8px;padding-left:20px}.hlp-bd li{margin:0 0 6px}
+.hlp-bd dl{margin:0 0 8px}.hlp-bd dt{font-weight:700;margin-top:8px}.hlp-bd dd{margin:2px 0 0}
+.hlp-n{margin:8px 0;padding:8px 10px;border-radius:8px;background:rgba(45,108,223,.1)}
+.hlp-a{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.hlp-a .btn{min-height:44px;padding:0 16px;font-size:14px}
+.hlp-empty{padding:20px;text-align:center;opacity:.7}
+@media (max-width:700px){#hlp.w0,#hlp.w1,#hlp.w2{width:calc(100vw - 16px)}}
+
 </style>
 </head>
 <body>
@@ -6420,7 +6444,7 @@ const MENUS=[
  ['Complementos',()=>[{label:'Visor 3D · sketch…',icon:'cube',cb:openViewer3D},{label:'Dashboard de una capa…',icon:'dash',cb:()=>openDash()},{label:'Nota: texto, cuadro, imagen o globo…',icon:'pencil',cb:e=>noteMenu(document.body,'map')},{label:'Popup de la capa activa…',icon:'layers',cb:()=>layerPopupDlg()},{label:'Guardar proyecto para QGIS (.qgz)',icon:'save',cb:saveQgz},{label:'Word / Excel / PowerPoint → mapa…',icon:'upload',cb:()=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.docx,.xlsx,.xlsm,.pptx';i.onchange=()=>i.files.length&&openDocImport(i.files);i.click();}},{label:'Google Earth Engine…',icon:'earth',cb:openGee},{label:'Capas de Corpocaldas…',icon:'globe',cb:()=>corpoSearch()},{label:'Lápiz (Apple Pencil)',icon:'pencil',cb:()=>setTool('pencil')},{label:'Servicios ArcGIS REST…',icon:'globe',cb:openArcgis},{label:'Descargar OpenStreetMap…',icon:'globe',cb:openOsm},{label:'Colombia: cartografía base y catastro…',icon:'globe',cb:openColombia},{label:'Mapa base de una zona (imagen)…',icon:'download',cb:()=>openRasterDl()},{label:'Probar conexiones…',icon:'globe',cb:openConnTest},{label:'Subir a Felt…',icon:'felt',cb:openFelt},{label:'Compositor de mapas',icon:'layout',cb:()=>openComposer()},{sep:1},{label:'Gea · asistente de IA',icon:'sparkles',cb:()=>toggleChat()},{label:'Cargar datos de ejemplo',icon:'layers',cb:loadSample}]],
  ['Vectorial',()=>{const g=[],seen={};for(const a of ALGS){if(!seen[a.group]){seen[a.group]={label:a.group,icon:'bolt',sub:[]};g.push(seen[a.group]);}seen[a.group].sub.push(menuAlg(a));}return g;}],
  ['Procesos',()=>[{label:'Modelador de procesos…',icon:'model',k:'⌘M',cb:()=>mbOpen()},{label:'Crear modelo con IA…',icon:'sparkles',cb:()=>{mbOpen();setTimeout(()=>$('#mbprompt')?.focus(),80);}},{label:'Modelos guardados',icon:'model',sub:[...Object.values(mbSaved()).map(m=>({label:m.name,cb:()=>mbOpen(JSON.parse(JSON.stringify(m)))})),...(Object.keys(mbSaved()).length?[{sep:1}]:[]),{label:'Plantillas',sub:MB_TEMPLATES.map(m=>({label:m.name,cb:()=>mbOpen(JSON.parse(JSON.stringify(m)))}))}]},{sep:1},{label:'Caja de herramientas',icon:'gear',k:'⌘⌥T',check:panelOn('tools'),cb:()=>togglePanel('tools')},{label:'Buscar algoritmo…',icon:'search',cb:()=>{togglePanel('tools',true);setTimeout(()=>$('#toolSearch')?.focus(),60);}}]],
- ['Ayuda',()=>[{label:'Instalar en el iPad y Drive…',icon:'drive',cb:installGuide},{label:'Ayuda y atajos',icon:'help',cb:showHelp},{label:'Acerca de GeoLab',icon:'info',cb:aboutDlg}]]
+ ['Ayuda',()=>[{label:'Centro de ayuda (panel lateral)',icon:'help',k:'F1',cb:()=>hlpOpen()},{label:'¿Qué es el botón ☰ del mapa?',icon:'help',cb:()=>hlpOpen('¿Qué es el botón ☰')},{sep:1},{label:'Instalar en el iPad y Drive…',icon:'drive',cb:installGuide},{label:'Ayuda y atajos',icon:'help',cb:showHelp},{label:'Acerca de GeoLab',icon:'info',cb:aboutDlg}]]
 ];
 function renderMenubar(){const b=$('#menubar');b.innerHTML='';
   b.append(el('button',{class:'mb app',onclick:e=>popMenu(e.currentTarget,[{label:'Acerca de GeoLab',cb:aboutDlg},{sep:1},{label:'Ajustes del asistente…',cb:()=>apiSettings()}])},'GeoLab'));
@@ -10654,13 +10678,13 @@ function mcxInit(){
   c.addEventListener('click',e=>{if(MCX.fired){MCX.fired=0;e.stopPropagation();e.preventDefault();}},true);}
 /* botón flotante «☰ Menú»: lo tocas con el lápiz y luego tocas el punto del mapa (equivale al clic derecho) */
 function mcxButton(){if(document.getElementById('mcxBtn'))return;
-  const b=el('button',{id:'mcxBtn',class:'mcxbtn',title:'Menú rápido: toca aquí y luego toca el mapa',onclick:()=>mcxArm(!MCX.arm)},'☰');document.body.append(b);
+  const b=el('button',{id:'mcxBtn',class:'mcxbtn',title:'Menú rápido de un objeto: toca aquí y luego toca el objeto en el mapa',onclick:()=>mcxArm(!MCX.arm)},'☰');document.body.append(b);
   const c=map.getContainer();
   const hit=e=>{if(!MCX.arm)return;if(e.target.closest('.leaflet-control,.ident,#floatbar,.zbar,#mcxBtn'))return;e.preventDefault();e.stopPropagation();
     if(e.type==='click'){const r=c.getBoundingClientRect();mcxArm(false);mcxOpen(map.containerPointToLatLng([e.clientX-r.left,e.clientY-r.top]),{x:e.clientX,y:e.clientY});}};
   ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'].forEach(t=>c.addEventListener(t,hit,true));}
 function mcxArm(on){MCX.arm=!!on;const b=document.getElementById('mcxBtn');if(b)b.classList.toggle('on',MCX.arm);const c=map&&map.getContainer();if(c)c.style.cursor=MCX.arm?'help':'';
-  if(MCX.arm)toast('Toca el punto del mapa donde quieres el menú','ok');}
+  if(MCX.arm)toast('☰ listo: ahora toca un objeto del mapa para abrir su menú (toca ☰ otra vez para cancelar)','ok');}
 setTimeout(()=>{mcxInit();try{mcxButton();}catch(e){}},600);
 
 /* =====================================================================
@@ -10770,6 +10794,147 @@ function pan3d(){
 function panInit(){panSide('left','right','lw',180,280);panSide('right','left','rw',200,300);panSplit();panChat();pan3d();}
 panInit();setTimeout(panInit,500);setTimeout(panInit,1800);
 {let q=0;new MutationObserver(()=>{if(q)return;q=setTimeout(()=>{q=0;panInit();},120);}).observe(document.body,{childList:true,subtree:true});}
+
+/* =====================================================================
+   Centro de ayuda lateral: botón «?» siempre visible (y F1 / Ayuda ▸ Centro de ayuda).
+   Guías paso a paso, glosario de botones, buscador y botones «Probar ahora».
+   Todo es táctil (lápiz o dedo). Se puede pasar a la izquierda/derecha y cambiar el ancho.
+   ===================================================================== */
+const HLP={side:'right',w:1,q:'',cat:'Todo',open:{}};
+try{Object.assign(HLP,JSON.parse(localStorage.getItem('gl_help')||'{}'));}catch(e){}
+const hlpSave=()=>{try{localStorage.setItem('gl_help',JSON.stringify({side:HLP.side,w:HLP.w}));}catch(e){}};
+const hlpNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const hlpRun=f=>()=>{try{f();}catch(e){toast('No se pudo abrir esto: '+e.message);}};
+const hlpMenu=n=>()=>{hlpClose();setTimeout(()=>{const b=[...document.querySelectorAll('#menubar .mb')].find(x=>x.textContent.trim()===n);if(b)b.click();else toast('No encuentro el menú «'+n+'» en la barra de arriba');},120);};
+const hlpLay=f=>()=>{if(!S.active){toast('Primero toca una capa en el panel de Capas (o abre datos de ejemplo)');return;}f(S.active);};
+
+const HLP_CATS=['Todo','Empezar','Botones y menús','Capas y datos','Dibujo','Análisis','Mapa y 3D','Guardar','Si algo falla'];
+
+const HLP_TOPICS=[
+ {c:'Botones y menús',t:'¿Qué es el botón ☰ y «toca el punto donde quieres el menú»?',
+  q:'El botón ☰ (círculo blanco, abajo a la derecha del mapa) es el «clic derecho» del iPad: abre un menú sobre un objeto del mapa.',
+  s:['Toca el botón ☰. Se pone azul y sale el aviso «☰ listo: ahora toca un objeto del mapa».',
+     'Toca con el lápiz o el dedo encima de un objeto del mapa (un polígono, línea o punto de una capa encendida).',
+     'Aparece el menú del objeto: Ver atributos, Seleccionar este objeto, Acercar al objeto, Usar como zona de descarga, Guardar este objeto como…, Tabla de atributos, Opciones de la capa, Copiar coordenadas y Centrar el mapa aquí.',
+     'Para cancelar antes de tocar el mapa, vuelve a tocar ☰ (se apaga el azul).',
+     'Atajo: mantén el dedo o el lápiz pulsado cerca de 1 segundo sobre el objeto y el menú aparece sin usar ☰.'],
+  n:'Si donde tocas no hay objetos de capas encendidas, el menú solo ofrece copiar coordenadas y centrar el mapa.',
+  a:[['Probarlo ahora',()=>{hlpClose();setTimeout(()=>mcxArm(true),150);}]],k:'menu rapido clic derecho tres puntos seleccione donde quiere'},
+ {c:'Botones y menús',t:'Qué hace cada botón de la pantalla',
+  q:'Glosario rápido de los símbolos que verás.',
+  g:[['☰','Menú rápido sobre un objeto del mapa (toca ☰ y luego el mapa).'],['?','Esta ayuda. También con F1 o en el menú Ayuda.'],['Orbe de colores','Gea, el asistente: escribe o dicta una orden («corta los polígonos con los municipios»).'],['⋯','Menú rápido de esa capa o fila (cambiar simbología, acercar, exportar, quitar…). Está al final de cada capa del panel.'],['☑ casilla','Enciende o apaga la capa. Las apagadas no gastan memoria.'],['Aa','Etiquetas de la capa: muestra un campo como texto sobre el mapa.'],['%','Opacidad (transparencia) de la capa.'],['Arrastrar el título de un panel','Mueve el panel de lado o de orden.'],['Barras ┃ entre paneles','Arrástralas para cambiar el tamaño.']],k:'botones simbolos glosario iconos'},
+ {c:'Botones y menús',t:'La barra de menús de arriba',
+  q:'Cada menú agrupa un tipo de tarea. Toca el nombre y se despliega.',
+  g:[['Proyecto','Abrir, guardar, proyectos QGIS (.qgz), Google Drive, Felt, descargas (OSM, Colombia), composiciones de mapa.'],['Editar','Seleccionar, invertir, eliminar objetos, duplicar capa.'],['Ver','Herramientas (desplazar, identificar, seleccionar, lápiz, medir), zoom, paneles, mapa base, tabla, aspecto oscuro.'],['Capa','Nueva capa de dibujo, añadir datos, propiedades, guardar como, SRC, etiquetado.'],['Configuración','SRC del proyecto (CTM12) y clave del asistente.'],['Complementos','3D, dashboard, notas, Word/Excel→mapa, Earth Engine, Corpocaldas, lápiz.'],['Vectorial','Algoritmos: cortar, buffer, intersectar, disolver…'],['Procesos','Modelador y caja de herramientas.'],['Ayuda','Instalar en el iPad, este centro de ayuda, Acerca de.']],
+  a:[['Abrir menú Proyecto',hlpMenu('Proyecto')],['Abrir menú Vectorial',hlpMenu('Vectorial')]],k:'menus barra proyecto vectorial capa'},
+ {c:'Empezar',t:'Abrir tus datos por primera vez',
+  q:'GeoLab lee GeoJSON, KML/KMZ, Shapefile (.zip), CSV, GeoPackage y proyectos de QGIS.',
+  s:['Toca Proyecto ▸ Abrir… y elige los archivos. En el selector del iPad toca «Ubicaciones» para ir a OneDrive, iCloud o Archivos.','Un shapefile suelto necesita .shp + .dbf + .prj elegidos juntos (o un .zip).','Si solo quieres probar, usa Proyecto ▸ Abrir datos de ejemplo.','Las capas aparecen en el panel de Capas; toca una para dejarla activa.'],
+  a:[['Abrir archivos…',hlpRun(()=>{hlpClose();$('#fileIn').click();})],['Datos de ejemplo',hlpRun(()=>{hlpClose();loadSample();})]],k:'abrir archivos shapefile geojson csv onedrive'},
+ {c:'Empezar',t:'Moverte por el mapa',
+  q:'Con un dedo desplazas, con dos acercas o alejas.',
+  s:['Desplazar: arrastra con un dedo (herramienta «Desplazar mapa»).','Zoom: pellizca con dos dedos, o usa Ver ▸ Zoom a todo / Zoom a la capa / Zoom a la selección.','Identificar: Ver ▸ Identificar objetos y toca un objeto para ver sus atributos.','Mapa base (calles, satélite…): Ver ▸ Mapa base ▸ Galería.'],
+  a:[['Zoom a todo',hlpRun(()=>zoomAll())],['Galería de mapas base',hlpRun(()=>{hlpClose();openBasemaps();})]],k:'zoom mover mapa base identificar'},
+ {c:'Capas y datos',t:'El panel de Capas y el menú ⋯ de cada capa',
+  q:'Aquí se encienden, ordenan y configuran las capas.',
+  s:['Casilla ☑: enciende o apaga la capa.','Toca el nombre para dejarla activa (las herramientas actúan sobre la capa activa).','Toca ⋯ al final de la fila: simbología, etiquetas, acercar, tabla, exportar, quitar, SRC.','Mantén pulsada una capa y arrástrala para cambiar su orden.'],
+  n:'Un proyecto grande entra con las capas apagadas para no saturar el iPad; enciende solo las que necesites.',
+  k:'capas panel casilla orden simbologia'},
+ {c:'Capas y datos',t:'Tabla de atributos',
+  q:'Los datos (columnas y filas) de la capa activa.',
+  s:['Toca una capa para activarla y abre Capa ▸ Abrir tabla de atributos.','Toca un encabezado para ordenar; doble toque en una celda para editar.','Toca el número de fila para seleccionar ese objeto: se resalta en el mapa.'],
+  a:[['Abrir tabla de la capa activa',hlpLay(l=>{hlpClose();openTable(l);})]],k:'tabla atributos columnas filas editar'},
+ {c:'Capas y datos',t:'Abrir un proyecto de QGIS desde OneDrive',
+  q:'Carga un .qgz con sus capas, sin cerrar la app.',
+  s:['Toca Proyecto ▸ Abrir proyecto QGIS (.qgz) desde OneDrive / iCloud…','En el selector toca «Ubicaciones» ▸ OneDrive.','Marca el .qgz y, en la misma selección, el .gpkg o los archivos de datos.','Toca «Abrir proyecto». Las capas entran apagadas; en el aviso final toca «Encender las capas ligeras».'],
+  a:[['Abrir proyecto QGIS…',hlpRun(()=>{hlpClose();pickQgisProject();})]],k:'qgis qgz gpkg onedrive proyecto'},
+ {c:'Dibujo',t:'Dibujar con el Apple Pencil y crear una capa desde cero',
+  q:'Traza puntos, líneas y polígonos a mano y guárdalos como capa.',
+  s:['Toca Capa ▸ Nueva capa de dibujo con el lápiz… (o «＋ Nueva capa» en la barra del lápiz).','Elige el tipo (punto, línea o polígono), el color y si quieres que pregunte el nombre de cada objeto.','Dibuja sobre el mapa con el lápiz. Cada trazo se agrega a la capa.','Para editar lo ya dibujado usa la herramienta de edición de la barra del lápiz.'],
+  a:[['Nueva capa de dibujo',hlpRun(()=>{hlpClose();penNewLayer();})],['Activar el lápiz',hlpRun(()=>{hlpClose();setTool('pencil');})]],k:'lapiz pencil dibujar capa nueva trazo'},
+ {c:'Dibujo',t:'Medir distancias y áreas',
+  q:'Mide sobre el mapa con el dedo o el lápiz.',
+  s:['Toca Ver ▸ Medir ▸ Medir línea o Medir área.','Toca los vértices en el mapa; el resultado aparece en la barra flotante.','Para terminar, cambia de herramienta (Desplazar mapa).'],
+  a:[['Medir línea',hlpRun(()=>{hlpClose();S.measure='line';setTool('measure');})],['Medir área',hlpRun(()=>{hlpClose();S.measure='area';setTool('measure');})]],k:'medir distancia area'},
+ {c:'Análisis',t:'Herramientas de análisis (cortar, buffer, intersectar…)',
+  q:'Operaciones sobre capas vectoriales.',
+  s:['Abre el menú Vectorial y elige un grupo (p. ej. Geoprocesamiento).','Elige el algoritmo, indica la capa de entrada y los parámetros, y toca Ejecutar.','El resultado se agrega como una capa nueva.','También puedes buscar por nombre en la Caja de herramientas (panel derecho) o pedírselo a Gea.'],
+  a:[['Abrir menú Vectorial',hlpMenu('Vectorial')],['Buscar algoritmo',hlpRun(()=>{togglePanel('tools',true);setTimeout(()=>$('#toolSearch')?.focus(),60);})],['Modelador de procesos',hlpRun(()=>{hlpClose();mbOpen();})]],k:'cortar buffer intersectar disolver algoritmos procesos modelador'},
+ {c:'Análisis',t:'Gea, el asistente',
+  q:'Escribe o dicta lo que quieres y Gea lo ejecuta.',
+  s:['Toca el orbe de colores (abajo a la derecha).','Escribe una orden: «corta los polígonos con los municipios», «ordena la tabla de mayor a menor por población».','Para lenguaje libre completo, el administrador debe tener configurada la clave de Claude; sin clave solo entiende órdenes básicas.'],
+  a:[['Abrir Gea',hlpRun(()=>{hlpClose();toggleChat(true);})]],k:'gea asistente chat ia'},
+ {c:'Mapa y 3D',t:'Visor 3D y dashboard',
+  q:'Mira el terreno en 3D y resume una capa con gráficos.',
+  s:['Visor 3D: menú Complementos ▸ Visor 3D · sketch…','Dashboard: Complementos ▸ Dashboard de una capa…, elige la capa y el campo.'],
+  a:[['Abrir visor 3D',hlpRun(()=>{hlpClose();openViewer3D();})],['Dashboard',hlpRun(()=>{hlpClose();openDash();})]],k:'3d visor dashboard terreno'},
+ {c:'Mapa y 3D',t:'Servicios y datos de Colombia',
+  q:'Descargas de cartografía base, catastro, OpenStreetMap y capas de Corpocaldas.',
+  s:['Proyecto ▸ Colombia: cartografía base y catastro… para IGAC/catastro.','Proyecto ▸ Descargar OpenStreetMap… para vías, edificios, etc. de una zona.','Complementos ▸ Capas de Corpocaldas… para buscar sus capas.'],
+  a:[['Colombia',hlpRun(()=>{hlpClose();openColombia();})],['Corpocaldas',hlpRun(()=>{hlpClose();corpoSearch();})],['Earth Engine',hlpRun(()=>{hlpClose();openGee();})]],k:'colombia catastro osm corpocaldas earth engine descargar'},
+ {c:'Guardar',t:'Guardar y exportar',
+  q:'Tu trabajo se guarda solo en el iPad, pero conviene sacar copias.',
+  s:['Proyecto ▸ Guardar proyecto (.geolab): todo el trabajo en un archivo.','Proyecto ▸ Guardar como proyecto de QGIS (.qgz): para abrirlo en QGIS de escritorio.','Capa ▸ Guardar como…: exporta una capa (Shapefile, GeoJSON, etc.) eligiendo el sistema de coordenadas, p. ej. CTM12 (EPSG:9377).','Proyecto ▸ Exportar todas las capas (Shapefile .zip).'],
+  a:[['Guardar proyecto',hlpRun(()=>{hlpClose();saveProject();})],['Guardar como .qgz',hlpRun(()=>{hlpClose();saveQgz();})]],k:'guardar exportar qgz shapefile ctm12 crs'},
+ {c:'Guardar',t:'Sistema de coordenadas (CTM12)',
+  q:'El SRC del proyecto define coordenadas, mediciones y áreas planas.',
+  s:['Configuración ▸ Cambiar SRC del proyecto a CTM12 (EPSG:9377), o Propiedades del proyecto – SRC… para elegir otro.','Al abrir, los datos se reproyectan solo para mostrarlos; al exportar eliges el SRC de salida.'],
+  a:[['Poner CTM12',hlpRun(()=>{setProjectCrs('EPSG:9377');toast('SRC del proyecto: CTM12 (EPSG:9377)','ok');})]],k:'crs src ctm12 9377 coordenadas'},
+ {c:'Si algo falla',t:'La app se cierra o no carga mi proyecto',
+  q:'GeoLab se protege cuando una carga lo cierra.',
+  s:['Cierra la app y ábrela de nuevo. Si aparece «Restaurar la sesión anterior», elige «Restaurar en modo seguro».','Las capas pesadas quedan apagadas; enciéndelas una por una con su casilla.','Al abrir un proyecto QGIS, deja marcada «Cargar las capas apagadas» y luego toca «Encender las capas ligeras».','Si el .gpkg está en OneDrive y no baja, ábrelo antes en la app Archivos para descargarlo.'],
+  a:[['Encender las capas ligeras',hlpRun(()=>{hlpClose();layersLightOn();})]],k:'cierra falla no carga modo seguro crash'},
+ {c:'Si algo falla',t:'Los paneles o ventanas no se ajustan',
+  q:'Todos los paneles se pueden mover y cambiar de tamaño.',
+  s:['Arrastra las barras ┃ (entre paneles y mapa) o ━ (entre un panel y otro) para cambiar tamaños.','Arrastra el título de un panel para moverlo de lado o cambiar su orden.','Panel cerrado: Ver ▸ Paneles lo vuelve a mostrar.'],
+  a:[['Mostrar paneles',hlpMenu('Ver')]],k:'paneles tamano mover ajustar'}
+];
+
+function hlpClose(){const d=document.getElementById('hlp');if(d){d.classList.remove('in');setTimeout(()=>{if(!d.classList.contains('in'))d.remove();},180);}}
+function hlpOpen(topic){
+  closePops&&closePops();
+  let d=document.getElementById('hlp');if(d)d.remove();
+  d=el('aside',{id:'hlp',class:'side-'+HLP.side+' w'+HLP.w});
+  const body=el('div',{class:'hlp-b'});
+  const list=()=>{
+    body.innerHTML='';const q=hlpNorm(HLP.q);
+    const items=HLP_TOPICS.filter(x=>(HLP.cat==='Todo'||x.c===HLP.cat)&&(!q||hlpNorm([x.t,x.q,x.k,...(x.s||[]),...(x.g||[]).flat()].join(' ')).includes(q)));
+    if(!items.length){body.append(el('div',{class:'hlp-empty'},'No encontré nada con esa palabra. Prueba con otra o toca «Todo».'));return;}
+    for(const x of items){
+      const id=x.t,isOpen=!!HLP.open[id]||!!q&&items.length<=4;
+      const card=el('div',{class:'hlp-card'+(isOpen?' open':'')});
+      const hd=el('button',{class:'hlp-h',onclick:()=>{HLP.open[id]=!isOpen;list();}},el('span',{class:'hlp-c'},x.c),el('b',{},x.t),el('span',{class:'hlp-chev',html:ic(isOpen?'chevD':'chevR',16)}));
+      card.append(hd);
+      if(isOpen){const bd=el('div',{class:'hlp-bd'},el('p',{class:'hlp-q'},x.q));
+        if(x.s)bd.append(el('ol',{},...x.s.map(t=>el('li',{},t))));
+        if(x.g)bd.append(el('dl',{},...x.g.flatMap(([a,b])=>[el('dt',{},a),el('dd',{},b)])));
+        if(x.n)bd.append(el('p',{class:'hlp-n'},'💡 '+x.n));
+        if(x.a)bd.append(el('div',{class:'hlp-a'},...x.a.map(([l,f])=>el('button',{class:'btn primary',onclick:f},l))));
+        card.append(bd);}
+      body.append(card);}
+  };
+  const chips=el('div',{class:'hlp-chips'});
+  const drawChips=()=>{chips.innerHTML='';for(const c of HLP_CATS)chips.append(el('button',{class:'hlp-chip'+(HLP.cat===c?' on':''),onclick:()=>{HLP.cat=c;drawChips();list();}},c));};
+  const inp=el('input',{type:'search',class:'hlp-s',placeholder:'Buscar: menú, lápiz, OneDrive, medir…',value:HLP.q,oninput:e=>{HLP.q=e.target.value;list();}});
+  d.append(
+    el('div',{class:'hlp-top'},el('b',{},'Ayuda de GeoLab'),el('span',{class:'sp'}),
+      el('button',{class:'tb icon',title:'Pasar al otro lado',onclick:()=>{HLP.side=HLP.side==='right'?'left':'right';hlpSave();d.className='in side-'+HLP.side+' w'+HLP.w;},html:'⇄'}),
+      el('button',{class:'tb icon',title:'Cambiar el ancho',onclick:()=>{HLP.w=(HLP.w+1)%3;hlpSave();d.className='in side-'+HLP.side+' w'+HLP.w;},html:'↔'}),
+      el('button',{class:'tb icon',title:'Cerrar la ayuda',onclick:hlpClose,html:ic('x')})),
+    el('div',{class:'hlp-sw'},inp),chips,body);
+  document.body.append(d);drawChips();
+  if(topic){const t=HLP_TOPICS.find(x=>x.t===topic||x.t.includes(topic));if(t){HLP.cat='Todo';HLP.q='';inp.value='';HLP.open[t.t]=true;drawChips();}}
+  list();
+  requestAnimationFrame(()=>d.classList.add('in'));
+  if(topic)setTimeout(()=>d.querySelector('.hlp-card.open')?.scrollIntoView({block:'start'}),60);
+}
+function hlpToggle(){document.getElementById('hlp')?hlpClose():hlpOpen();}
+function hlpButton(){
+  if(document.getElementById('hlpBtn'))return;
+  document.body.append(el('button',{id:'hlpBtn',class:'hlpbtn',title:'Ayuda: cómo usar cada función',onclick:hlpToggle},'?'));
+}
+document.addEventListener('keydown',e=>{if(e.key==='F1'){e.preventDefault();hlpToggle();}});
+setTimeout(()=>{try{hlpButton();}catch(e){}},800);
 
 /* =====================================================================
    Pantalla de acceso animada: la Tierra vista desde el espacio.
