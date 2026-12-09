@@ -8949,7 +8949,7 @@ async function corpoLoad(s,l){
     if(!r.features.length){toast(`«${l.name}» no tiene objetos${zone?' en la zona':''}`);return null;}
     const L0=addLayer({name:l.name+(zone?' · '+zone.name:''),features:r.features,crs:'EPSG:4326'});toast(`«${l.name}»: ${r.features.length} objetos${r.truncated?' (límite alcanzado)':''}`,'ok');return L0;}
   catch(e){busy(false);toast(e.message,'err');return null;}}
-const corpoOpen=(s,l)=>openRemoteLoad({url:corpoUrl(s)+'/'+l.id,name:l.name});
+const corpoOpen=(s,l,done)=>{if(ZN.coZone&&!ZN.pending)ZN.pending=ZN.coZone;return openRemoteLoad({url:corpoUrl(s)+'/'+l.id,name:l.name,done});};
 /* ---- sección del Explorador ---- */
 function corpoSection(tree){
   const open=CORPO.open.root!==false;
@@ -8980,11 +8980,13 @@ async function corpoSearch(cb){
   const draw=()=>{res.innerHTML='';const q=norm(inp.value||'');const hits=cat.filter(c=>!q||norm(c.name+' '+c.path+' '+CORPO.list[c.si].label).includes(q)).slice(0,120);
     info.textContent=`${hits.length}${hits.length===120?'+':''} capas${q?' que coinciden':''} de ${cat.length}. Marca las que quieras y toca «Cargar».`;
     for(const c of hits){const key=c.si+'/'+c.id;const cb2=el('input',{type:'checkbox',checked:picked.has(key)});cb2.addEventListener('change',()=>{cb2.checked?picked.add(key):picked.delete(key);});
-      res.append(el('label',{class:'inl'},cb2,el('span',{},`${c.name} `,el('small',{class:'muted'},`· ${CORPO.list[c.si].label}${c.path?' › '+c.path:''}`))));}};
+      res.append(el('div',{class:'inl',style:'justify-content:space-between;gap:6px'},el('label',{class:'inl',style:'flex:1'},cb2,el('span',{},`${c.name} `,el('small',{class:'muted'},`· ${CORPO.list[c.si].label}${c.path?' › '+c.path:''}`))),el('button',{class:'btn sm',title:'Elegir municipios, veredas, valores, zona o usar la capa activa antes de descargar',onclick:()=>{const hh=CORPO.sheetH;hh&&hh.close&&hh.close();corpoOpen(CORPO.list[c.si],{id:c.id,name:c.name},made=>{try{cb&&typeof cb==='function'&&cb(made);}catch(e){}});}},'⚙ Filtrar…')));}};
   inp.addEventListener('input',draw);
-  const zT=el('small',{class:'muted'},ZN.coZone?'Zona: '+zLabel(ZN.coZone):'Sin zona: se descargan completas.');const zB=el('button',{class:'btn sm',onclick:async()=>{const z=await pickZone({title:'Zona para las capas de Corpocaldas'});if(z){ZN.coZone=z;zT.textContent='Zona: '+zLabel(z);}}},'Elegir zona…'),zX=el('button',{class:'btn sm',onclick:()=>{ZN.coZone=null;zT.textContent='Sin zona: se descargan completas.';}},'Quitar zona');
-  sheet({title:'Capas de Corpocaldas',width:620,body:el('div',{class:'form'},inp,info,el('div',{class:'inl'},zB,zX,zT),res),actions:[{label:'Cerrar'},{label:'Cargar',primary:true,cb:async()=>{
-    if(!picked.size){toast('Marca al menos una capa','err');return false;}const made=[];
+  const zT=el('small',{class:'muted'},ZN.coZone?'Zona: '+zLabel(ZN.coZone):'Sin zona: se descargan completas.');const zB=el('button',{class:'btn sm',onclick:async()=>{const z=await pickZone({title:'Zona para las capas de Corpocaldas'});if(z){ZN.coZone=z;zT.textContent='Zona: '+zLabel(z);}}},'Elegir zona…'),zA=el('button',{class:'btn sm',title:'Descarga solo lo que cae dentro de la capa activa (o de sus objetos seleccionados, p. ej. un municipio)',onclick:()=>{const z=zoneFromActive();if(z){ZN.coZone=z;zT.textContent='Zona: '+zLabel(z);}}},'▦ Con la capa activa'),zX=el('button',{class:'btn sm',onclick:()=>{ZN.coZone=null;zT.textContent='Sin zona: se descargan completas.';}},'Quitar zona');
+  CORPO.sheetH=sheet({title:'Capas de Corpocaldas',width:620,body:el('div',{class:'form'},inp,info,el('div',{class:'inl',style:'flex-wrap:wrap'},zB,zA,zX,zT),res),actions:[{label:'Cerrar'},{label:'Cargar',primary:true,cb:async()=>{
+    if(!picked.size){toast('Marca al menos una capa','err');return false;}
+    if(picked.size===1){const[si,id]=[...picked][0].split('/').map(Number);const c=cat.find(x=>x.si===si&&x.id===id);setTimeout(()=>corpoOpen(CORPO.list[si],{id,name:c.name},made=>{try{cb&&typeof cb==='function'&&cb(made);}catch(e){}}),50);return;}
+    const made=[];
     for(const key of picked){const[si,id]=key.split('/').map(Number);const c=cat.find(x=>x.si===si&&x.id===id);const L0=await corpoLoad(CORPO.list[si],{id,name:c.name});if(L0)made.push(L0);}
     if(made.length){try{zoomLayer(made[0]);}catch(e){}cb&&typeof cb==='function'&&cb(made);}}}]});
   try{cat=await corpoCatalog((n,t)=>{info.textContent=`Leyendo el catálogo de Corpocaldas… ${n}/${t}`;});}catch(e){info.textContent='No pude leer el catálogo: '+e.message;return;}
@@ -10036,6 +10038,11 @@ function addEarthBtn(){const rail=V3.dom&&V3.dom.querySelector('.ge-rail');if(!r
    Sirve a: OpenStreetMap, servicios ArcGIS REST, catastro, mapas base.
    ===================================================================== */
 const ZN={last:null,pending:null};
+/* zona a partir de la capa activa: sus objetos seleccionados o, si no hay, toda la capa */
+function zoneFromActive(buf=0){const lays=S.layers.filter(l=>l.fc?.features.length);const l=(S.active&&S.active.fc?.features.length?S.active:null)||lays[0];if(!l){toast('No hay ninguna capa cargada para usar como filtro','err');return null;}
+  const sel=l.sel&&l.sel.size?l.fc.features.filter(f=>l.sel.has(f._fid)):[];const fs=sel.length?sel:l.fc.features;
+  const z=zoneFromFeatures(fs,sel.length?`Selección de «${l.name}» (${fs.length})`:`Capa «${l.name}»`,buf);if(!z){toast('Esa capa no tiene geometrías','err');return null;}ZN.last=z;return z;}
+const zActiveName=()=>{const l=(S.active&&S.active.fc?.features.length?S.active:null)||S.layers.find(x=>x.fc?.features.length);return l?(l.sel&&l.sel.size?`${l.sel.size} seleccionados de «${l.name}»`:`toda la capa «${l.name}»`):'';};
 const MADS_URL='https://geo.minambiente.gov.co/server/rest/services/MADS_Ministro/MADS_Geoportal_Lec/FeatureServer';
 const CORPO_MV='https://swappweb.corpocaldas.gov.co/waserver/rest/services/Hosted/MunicipiosVeredasCaldas2025/FeatureServer';
 const CAT_IGAC='https://services2.arcgis.com/RVvWzU3lgJISqdke/ArcGIS/rest/services/Base_Catastral_Publica_del_Gestor_IGAC_10_2026/FeatureServer';
@@ -10197,7 +10204,7 @@ async function openRemoteLoad(opt){
   const oidName=meta.objectIdField||fieldsOk.find(f=>f.type==='esriFieldTypeOID')?.name||'OBJECTID';
   const modes=[['all','Todo el servicio'],['view','Solo lo que se ve en el mapa'],['zone','Una zona (dibujar, selección, municipios…)'],['vals','Objetos que elijo por valores (municipio, vereda…)'],['tap','Objetos que elijo tocando el mapa']];
   const mSel=selIn(modes,R.mode,v=>{R.mode=v;vis();count();});mSel.style.width='100%';
-  const zTxt=el('small',{class:'muted'},''),zBtn=el('button',{class:'btn sm',onclick:async()=>{h.close();const z=await pickZone();if(z){R.zone=z;R.mode='zone';}openRemoteLoad({...opt,st:R});}},'Elegir zona…');
+  const zAct=el('button',{class:'btn sm',title:'Usa la capa que tienes activa (o sus objetos seleccionados) como filtro',onclick:()=>{const z=zoneFromActive();if(z){R.zone=z;R.mode='zone';mSel.value='zone';vis();count();}}},'▦ Con la capa activa'),zTxt=el('small',{class:'muted'},''),zBtn=el('button',{class:'btn sm',onclick:async()=>{h.close();const z=await pickZone();if(z){R.zone=z;R.mode='zone';}openRemoteLoad({...opt,st:R});}},'Elegir zona…');
   const fSel=selIn(fieldsOk.map(f=>[f.name,f.alias&&f.alias!==f.name?`${f.alias} (${f.name})`:f.name]),R.field,v=>{R.field=v;R.vals=[];vis();count();});fSel.style.width='100%';
   const vTxt=el('small',{class:'muted'},''),vBtn=el('button',{class:'btn sm',onclick:async()=>{busy('Leyendo valores…');let vals;try{vals=await agsDistinct(url,R.field,{});}catch(e){busy(false);toast(e.message,'err');return;}busy(false);
       checkList({title:'Elegir valores de «'+R.field+'»',items:vals.map(v=>({v:String(v),l:String(v)})),sel:R.vals.map(String),note:'Se descargarán solo los objetos con estos valores.',onOk:s=>{R.vals=s;R.mode='vals';mSel.value='vals';vis();count();}});}},'Elegir valores…');
@@ -10216,7 +10223,7 @@ async function openRemoteLoad(opt){
   const doCount=async my=>{const q=query()||{where:'1=1'};cTxt.textContent='Contando…';try{const n=q.ids?q.ids.length:await agsCount(url,q);if(my!==ct)return;cTxt.textContent=`${n.toLocaleString('es-CO')} objetos coinciden`+(n>R.max?` · ⚠ se descargarán solo los primeros ${R.max.toLocaleString('es-CO')} (sube el máximo o reduce la zona)`:n>20000?' · descarga grande: puede tardar':'');cTxt.dataset.n=n;}catch(e){if(my===ct)cTxt.textContent='No pude contar: '+e.message;}};
   const isMap=/MapServer/i.test(url);
   const body=el('div',{class:'form'},el('p',{class:'desc'},`«${opt.name||meta.name}» · ${(meta.geometryType||'tabla').replace('esriGeometry','')} · ${(meta.fields||[]).length} campos. Elige qué traer: así no cargas todo.`),
-    el('div',{class:'frow'},el('label',{},'Qué descargar'),mSel),rZ,rV,rT,el('div',{class:'frow'},el('label',{},'Filtro SQL (opcional)'),wI),
+    el('div',{class:'frow'},el('label',{},'Qué descargar'),mSel),el('div',{class:'inl',style:'flex-wrap:wrap;gap:6px'},zAct,el('small',{class:'muted'},S.layers.some(x=>x.fc?.features.length)?'Filtra con: '+zActiveName():'Carga una capa para poder filtrar con ella')),rZ,rV,rT,el('div',{class:'frow'},el('label',{},'Filtro SQL (opcional)'),wI),
     el('div',{class:'inl',style:'justify-content:space-between'},el('span',{style:'font-weight:600;font-size:12.5px'},'Generalizar geometrías (≈50 m, más ligero)'),gSw),el('div',{class:'frow'},el('label',{},'Máximo de objetos'),maxI),
     cTxt,el('button',{class:'btn sm',onclick:()=>count()},'Contar de nuevo'));
   const h=sheet({title:'Cargar capa de servicio',width:560,body,actions:[{label:'Cancelar'},
@@ -10226,7 +10233,7 @@ async function openRemoteLoad(opt){
       try{busy('Descargando…');const r=await agsFetchLayer(url,{...q,max:R.max,generalize:R.gen?0.0005:0,onProgress:(n,t)=>busy(`Descargando «${opt.name||meta.name}»… ${n.toLocaleString('es-CO')}${t?' de '+t.toLocaleString('es-CO'):''}`)});busy(false);
         if(!r.features.length){toast('No se encontraron objetos con esas opciones','err');return false;}
         const suf=R.mode==='zone'&&R.zone?` · ${R.zone.name}`:R.mode==='vals'?' (elegidos)':R.mode==='tap'?' (elegidos)':'';
-        const l=addLayer({name:((opt.name||meta.name)+suf).slice(0,80),features:r.features,crs:'EPSG:4326',silent:true});setActive(l);zoomLayer(l);toast(`«${l.name}»: ${r.features.length.toLocaleString('es-CO')} objetos${r.truncated?' (límite alcanzado)':''}`,'ok');opt.onDone&&opt.onDone(l);}
+        const l=addLayer({name:((opt.name||meta.name)+suf).slice(0,80),features:r.features,crs:'EPSG:4326',silent:true});setActive(l);zoomLayer(l);if(typeof opt.done==='function'){try{opt.done([l]);}catch(e){}}toast(`«${l.name}»: ${r.features.length.toLocaleString('es-CO')} objetos${r.truncated?' (límite alcanzado)':''}`,'ok');opt.onDone&&opt.onDone(l);}
       catch(e){busy(false);toast(e.message,'err');return false;}}}]});
   vis();if(R.mode!=='all'||true)count();}
 /* ---------- selección por valores en una capa local ---------- */
