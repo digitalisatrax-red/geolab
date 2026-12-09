@@ -7365,25 +7365,44 @@ function qgsReport(rep,P){
   const li=[];if(rep.missing.length)li.push(el('div',{},el('b',{},`Sin datos (${rep.missing.length}): `),rep.missing.map(l=>`${l.name} → ${qbase(l.file)}`).join(' · ')));
   if(rep.skipped.length)li.push(el('div',{},el('b',{},'Avisos: '),rep.skipped.join(' · ')));
   if(P.layouts.length)li.push(el('div',{},el('b',{},'Composiciones: '),P.layouts.map(l=>l.name+(l.note?` (${l.note})`:'')).join(' · ')+'. Ábrelas en Proyecto ▸ Composiciones.'));
-  sheet({title:`Proyecto «${P.name}» abierto`,width:560,body:el('div',{class:'form',style:'font-size:12.5px;display:grid;gap:8px'},el('div',{},el('b',{},`${rep.ok} capa(s) con datos`)),...li,el('small',{class:'muted'},'El aspecto de las composiciones puede variar un poco respecto a QGIS (el mapa se dibuja en Web Mercator).')),actions:[{label:'Entendido',primary:true}]});}
+  sheet({title:`Proyecto «${P.name}» abierto`,width:560,body:el('div',{class:'form',style:'font-size:12.5px;display:grid;gap:8px'},el('div',{},el('b',{},`${rep.ok} capa(s) con datos`)),...li,el('small',{class:'muted'},'El aspecto de las composiciones puede variar un poco respecto a QGIS (el mapa se dibuja en Web Mercator).')),actions:rep.missing.length?[{label:'Buscar los datos que faltan…',primary:true,cb:()=>setTimeout(()=>qgsDialog(P,QGS.files),50)},{label:'Cerrar'}]:[{label:'Entendido',primary:true}]});}
+
+/* ---- los datos que ya indicaste se recuerdan para la próxima vez que abras el mismo proyecto ---- */
+const qcKey=P=>'qdata:'+qnorm(P.name);
+async function qcSave(P,files){try{if(!window.indexedDB||typeof idbSet!=='function')return;const used=new Map();
+  for(const L of P.layers){if(L.xyz||L.status==='skip')continue;const m=qmatch(L,files);if(!m)continue;[m.main,...(m.group||[])].forEach(f=>used.set(f.name+'|'+(f.webkitRelativePath||''),f));}
+  if(!used.size)return;await idbSet(qcKey(P),[...used.values()].map(f=>({name:f.name,rel:f.webkitRelativePath||'',blob:f})));}catch(e){console.warn('cache datos',e);}}
+async function qcLoad(P){try{if(!window.indexedDB||typeof idbGet!=='function')return[];const a=await idbGet(qcKey(P));if(!a)return[];
+  return a.map(x=>{const f=new File([x.blob],x.name,{type:x.blob.type||'application/octet-stream'});if(x.rel)Object.defineProperty(f,'webkitRelativePath',{value:x.rel});return f;});}catch(e){return[];}}
+function qMissing(P,files){const out=new Map();for(const L of P.layers){if(L.xyz||L.status==='skip'||qmatch(L,files))continue;
+  const src=String(L.file||'').split('|')[0];const ext=L.gpkg?'gpkg':((src.match(/\.([a-z0-9]+)$/i)||[])[1]||'').toLowerCase();const base=qbase(L.file);if(!base)continue;out.set(qnorm(base),{base,ext,n:(out.get(qnorm(base))?.n||0)+1});}
+  return[...out.values()];}
+async function qDriveFind(P,files){ // busca en Google Drive los archivos que faltan por nombre
+  const miss=qMissing(P,files),got=[];const DATA=/\.(gpkg|shp|dbf|prj|cpg|shx|geojson|json|kml|kmz|zip|csv)$/i;
+  for(const m of miss){busy('Buscando «'+m.base+'» en Google Drive…');
+    const r=await driveList({q:m.base});const cands=(r.files||[]).filter(f=>f.mimeType!=='application/vnd.google-apps.folder'&&DATA.test(f.name)&&qnorm(f.name.replace(/\.[^.]+$/,''))===qnorm(m.base));
+    const pick=cands.sort((a,b)=>((b.name.toLowerCase().endsWith('.'+m.ext))-(a.name.toLowerCase().endsWith('.'+m.ext)))||(+b.size||0)-(+a.size||0));
+    const sel=m.ext==='shp'?cands.filter(f=>/\.(shp|dbf|prj|cpg|shx)$/i.test(f.name)):pick.slice(0,1);
+    for(const f of sel){busy('Descargando «'+f.name+'»…');got.push(await driveDownload(f));}}
+  return got;}
 
 function qgsDialog(P,qfiles,onOpen){
-  QGS.proj=P;QGS.files=[...qfiles];
+  QGS.proj=P;QGS.files=[...qfiles];qcLoad(P).then(c=>{if(!c.length)return;const had=new Set(QGS.files.map(f=>f.name+'|'+(f.webkitRelativePath||'')));const add=c.filter(f=>!had.has(f.name+'|'+(f.webkitRelativePath||'')));if(add.length){QGS.files.push(...add);draw();toast('Datos recordados de la vez anterior: '+add.length+' archivo(s)','ok');}});
   const list=el('div',{class:'qlist'});const hid=el('input',{type:'file',multiple:true,hidden:true});const hdir=el('input',{type:'file',multiple:true,hidden:true});hdir.setAttribute('webkitdirectory','');hdir.setAttribute('directory','');
   const draw=()=>{list.innerHTML='';for(const L of P.layers){const m=qmatch(L,QGS.files);const st=L.xyz?'ok':L.status==='skip'?'skip':m?'ok':'miss';
     list.append(el('div',{class:'qrow '+st},el('span',{class:'qst'},st==='ok'?'✓':st==='skip'?'–':'!'),el('div',{},el('b',{},L.name),el('small',{class:'muted'},L.xyz?'mapa base XYZ':st==='skip'?L.note:m?(m.main.webkitRelativePath||m.main.name)+(m.table?' › '+m.table:''):`falta «${qbase(L.file)}${L.gpkg?'.gpkg':''}»`))));}
-    nfo.textContent=`${P.layers.filter(L=>L.xyz||(L.status!=='skip'&&qmatch(L,QGS.files))).length} de ${P.layers.length} capas listas · ${P.layouts.length} composición(es)`;};
-  const nfo=el('small',{class:'muted'});
+    const mm=qMissing(P,QGS.files);miss.textContent=mm.length?'Faltan: '+mm.map(m=>m.base+(m.ext?'.'+m.ext:'')+' ('+m.n+' capa'+(m.n>1?'s':'')+')').join(' · '):'';nfo.textContent=`${P.layers.filter(L=>L.xyz||(L.status!=='skip'&&qmatch(L,QGS.files))).length} de ${P.layers.length} capas listas · ${P.layouts.length} composición(es)`;};
+  const nfo=el('small',{class:'muted'});const miss=el('div',{style:'font-size:12.5px;font-weight:600;color:#c2410c'});
   hid.addEventListener('change',()=>{QGS.files.push(...hid.files);hid.value='';draw();});
   const DATA_RE=/\.(shp|dbf|prj|cpg|shx|geojson|json|kml|kmz|zip|csv|gpkg)$/i;
   hdir.addEventListener('change',()=>{const fs=[...hdir.files].filter(f=>DATA_RE.test(f.name));const root=(hdir.files[0]?.webkitRelativePath||'').split('/')[0];hdir.value='';
     if(!fs.length){toast('No encontré archivos de datos en esa carpeta','err');return;}QGS.files.push(...fs);draw();
     const ok=P.layers.filter(L=>L.xyz||(L.status!=='skip'&&qmatch(L,QGS.files))).length;toast(`Carpeta «${root}»: ${fs.length} archivos de datos · ${ok} de ${P.layers.length} capas encontradas`,ok?'ok':'err');});
   const sLay=switchEl(true);
-  const body=el('div',{class:'form'},el('p',{style:'margin:0 0 6px;font-size:12.5px'},'QGIS guarda en el proyecto solo la ruta de los datos y el navegador no puede seguir esas rutas. Elige la carpeta donde están los datos (la que contiene el proyecto o una superior): se buscan dentro de ella, incluidas las subcarpetas, y se emparejan por nombre. Funciona con .gpkg, .shp, .geojson, .zip, .kml y .csv.'),
-    el('div',{class:'inl',style:'gap:8px;flex-wrap:wrap'},el('button',{class:'btn primary',onclick:()=>hdir.click()},'Buscar en la carpeta de origen…'),el('button',{class:'btn',onclick:()=>hid.click()},'Añadir archivos sueltos…')),hid,hdir,list,nfo,el('div',{class:'inl',style:'justify-content:space-between;margin-top:6px'},el('span',{style:'font-weight:600;font-size:12.5px'},'Importar composiciones'),sLay));
+  const body=el('div',{class:'form'},el('p',{style:'margin:0 0 6px;font-size:12.5px'},'QGIS guarda en el proyecto solo la ruta de los datos y el navegador no puede seguir esas rutas. En el iPad el navegador no puede abrir carpetas: usa «Elegir archivos» y en el selector toca «Ubicaciones» para ir a OneDrive, iCloud u otra, y selecciona el .gpkg / .shp (o todos los archivos de la carpeta). También puedes traerlos de Google Drive por su nombre. En ordenador sí puedes elegir la carpeta de origen con el primer botón. Lo que indiques se recuerda para la próxima vez que abras este proyecto.'),
+    el('div',{class:'inl',style:'gap:8px;flex-wrap:wrap'},el('button',{class:'btn',onclick:()=>hdir.click()},'Carpeta de origen (ordenador)…'),el('button',{class:'btn primary',onclick:()=>hid.click()},'Elegir archivos (OneDrive, iCloud, Archivos…)'),el('button',{class:'btn',onclick:async()=>{if(!DRV.cid){driveSettings();return;}try{await driveToken();const g=await qDriveFind(P,QGS.files);busy(false);if(g.length){QGS.files.push(...g);draw();toast(g.length+' archivo(s) traídos de Drive','ok');}else toast('No encontré esos archivos en Google Drive','err');}catch(e){busy(false);toast(e.message,'err');}}},'Buscar en Google Drive')),hid,hdir,miss,list,nfo,el('div',{class:'inl',style:'justify-content:space-between;margin-top:6px'},el('span',{style:'font-weight:600;font-size:12.5px'},'Importar composiciones'),sLay));
   draw();
-  sheet({title:`Proyecto QGIS · ${P.name}`,width:560,body,actions:[{label:'Cancelar'},{label:'Abrir proyecto',primary:true,cb:async()=>{const rep=await qgsApply(P,QGS.files,{layouts:sLay.value});qgsReport(rep,P);onOpen&&onOpen(rep);}}]});}
+  sheet({title:`Proyecto QGIS · ${P.name}`,width:560,body,actions:[{label:'Cancelar'},{label:'Abrir proyecto',primary:true,cb:async()=>{const rep=await qgsApply(P,QGS.files,{layouts:sLay.value});qcSave(P,QGS.files);qgsReport(rep,P);onOpen&&onOpen(rep);}}]});}
 
 async function openQgisProject(files){ // files: todos los archivos elegidos (incluye el .qgz/.qgs)
   files=[...files];const pf=files.find(f=>/\.(qgz|qgs)$/i.test(f.name));if(!pf){toast('Elige un archivo .qgz o .qgs','err');return;}
