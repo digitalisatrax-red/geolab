@@ -1366,6 +1366,25 @@ body.locked>*:not(#authgate){visibility:hidden!important}
 .tbtn.more{font-size:16px;min-width:30px;min-height:28px;padding:0 6px;line-height:1}
 .trow:not(:hover) .tbtn.more{opacity:.75}
 
+/* paneles ajustables */
+.pgrip{position:absolute;z-index:30;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
+.pgrip i{display:block;background:var(--line,#c9ccd2);border-radius:3px;transition:background .15s}
+.pgrip:hover i,.pgrip.on i{background:#2d6cdf}
+.pg-v{top:0;bottom:0;width:14px;cursor:col-resize}.pg-v i{width:3px;height:44px}
+.pg-l{left:-7px}.pg-r{right:-7px}
+.pg-h{left:0;right:0;height:14px;cursor:row-resize}.pg-h i{height:3px;width:44px}
+#left>.pg-h{position:relative;flex:none;height:12px;margin:-6px 0;z-index:30}
+.pg-t{top:-7px}.pg-b{bottom:-7px}
+.pg-c{width:22px;height:22px;cursor:nwse-resize}.pg-c i{width:8px;height:8px;border-radius:2px}
+.pg-tl{top:0;left:0}.pg-br{right:0;bottom:0;cursor:nwse-resize}
+#chat>.pgrip{z-index:5}#chat>.pg-l{left:0}#chat>.pg-r{right:0}#chat>.pg-t{top:0}#chat>.pg-b{bottom:0}
+.v3side>.pg-l{left:-7px}.ge-panel>.pg-r{right:-7px}
+body.pan-drag{cursor:grabbing;-webkit-user-select:none;user-select:none}body.pan-drag iframe{pointer-events:none}
+#dockBrowser.sized{height:var(--bh);max-height:none;flex:none}#dockBrowser.sized .tree{max-height:none;flex:1;overflow:auto}
+@media (max-width:700px){#chat>.pgrip{display:none}}
+
+#left>.pg-r{right:0}#right>.pg-l{left:0}
+
 </style>
 </head>
 <body>
@@ -10559,6 +10578,74 @@ function mcxButton(){if(document.getElementById('mcxBtn'))return;
 function mcxArm(on){MCX.arm=!!on;const b=document.getElementById('mcxBtn');if(b)b.classList.toggle('on',MCX.arm);const c=map&&map.getContainer();if(c)c.style.cursor=MCX.arm?'help':'';
   if(MCX.arm)toast('Toca el punto del mapa donde quieres el menú','ok');}
 setTimeout(()=>{mcxInit();try{mcxButton();}catch(e){}},600);
+
+/* =====================================================================
+   Paneles ajustables: arrastra los bordes (lápiz, dedo o ratón) para
+   ensanchar / angostar el panel izquierdo, el derecho, el reparto entre
+   Explorador y Capas, la ventana de Gea (mover + cambiar tamaño) y los
+   paneles del Visor 3D. Se recuerda entre sesiones.
+   ===================================================================== */
+const PAN={v:{}};
+try{PAN.v=JSON.parse(localStorage.getItem('gl_pan')||'{}')||{};}catch(e){PAN.v={};}
+const panSave=()=>{try{localStorage.setItem('gl_pan',JSON.stringify(PAN.v));}catch(e){}};
+const panClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let panT=0;const panMap=()=>{clearTimeout(panT);panT=setTimeout(()=>{try{map.invalidateSize();}catch(e){}try{window.dispatchEvent(new Event('resize'));}catch(e){}},60);};
+/* arrastre genérico con eventos de puntero (funciona con Apple Pencil) */
+function panDrag(grip,onStart,onMove,onEnd){
+  grip.style.touchAction='none';
+  grip.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();const st=onStart(e);if(st===false)return;grip.setPointerCapture&&grip.setPointerCapture(e.pointerId);grip.classList.add('on');document.body.classList.add('pan-drag');
+    const mv=ev=>{onMove(ev.clientX-e.clientX,ev.clientY-e.clientY,ev,st);};
+    const up=ev=>{grip.removeEventListener('pointermove',mv);grip.removeEventListener('pointerup',up);grip.removeEventListener('pointercancel',up);grip.classList.remove('on');document.body.classList.remove('pan-drag');try{grip.releasePointerCapture(e.pointerId);}catch(_){}onEnd&&onEnd(st);panMap();};
+    grip.addEventListener('pointermove',mv);grip.addEventListener('pointerup',up);grip.addEventListener('pointercancel',up);});}
+const panGrip=(cls,title)=>el('div',{class:'pgrip '+cls,title:title||'Arrastra para cambiar el tamaño'},el('i'));
+/* ---- anchos de los paneles laterales ---- */
+function panSide(id,side,key,min,def){
+  const p=document.getElementById(id);if(!p||p.querySelector(':scope>.pgrip'))return;
+  if(getComputedStyle(p).position==='static')p.style.position='relative';if(PAN.v[key])p.style.width=PAN.v[key]+'px';
+  const g=panGrip(side==='right'?'pg-v pg-r':'pg-v pg-l','Arrastra para ensanchar o angostar el panel · doble toque: tamaño original');p.append(g);
+  panDrag(g,()=>{if(getComputedStyle(p).position==='static')p.style.position='relative';return{w:p.getBoundingClientRect().width};},
+    (dx,dy,ev,s)=>{const w=panClamp(s.w+(side==='right'?dx:-dx),min,Math.min(innerWidth*.62,720));p.style.width=w+'px';PAN.v[key]=Math.round(w);panMap();},()=>panSave());
+  g.addEventListener('dblclick',()=>{p.style.width='';delete PAN.v[key];panSave();panMap();});}
+/* ---- reparto vertical Explorador / Capas ---- */
+function panSplit(){
+  const L=document.getElementById('left'),b=document.getElementById('dockBrowser'),y=document.getElementById('dockLayers');if(!L||!b||!y||L.querySelector(':scope>.pgrip.pg-h'))return;
+  const apply=h=>{b.classList.add('sized');b.style.setProperty('--bh',h+'px');};if(PAN.v.bh)apply(PAN.v.bh);
+  const g=panGrip('pg-h','Arrastra para repartir la altura entre Explorador y Capas · doble toque: automático');L.insertBefore(g,y);
+  panDrag(g,()=>({h:b.getBoundingClientRect().height,H:L.getBoundingClientRect().height}),(dx,dy,ev,s)=>{const h=panClamp(s.h+dy,60,s.H-120);apply(h);PAN.v.bh=Math.round(h);},()=>panSave());
+  g.addEventListener('dblclick',()=>{b.classList.remove('sized');b.style.removeProperty('--bh');delete PAN.v.bh;panSave();});}
+/* ---- ventana de Gea: mover y cambiar tamaño ---- */
+function panChat(){
+  const c=document.getElementById('chat');if(!c||c.querySelector(':scope>.pgrip'))return;
+  const free=()=>innerWidth>700;
+  const place=()=>{const v=PAN.v.chat;if(!v||!free())return;Object.assign(c.style,{left:v.x+'px',top:v.y+'px',right:'auto',bottom:'auto',width:v.w+'px',height:v.h+'px'});};
+  const rect=()=>{const r=c.getBoundingClientRect();return{x:r.left,y:r.top,w:r.width,h:r.height};};
+  const store=()=>{const r=rect();PAN.v.chat={x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.w),h:Math.round(r.h)};panSave();};
+  const fix=r=>{c.style.left=r.x+'px';c.style.top=r.y+'px';c.style.right='auto';c.style.bottom='auto';c.style.width=r.w+'px';c.style.height=r.h+'px';};
+  const MINW=280,MINH=260;
+  const mk=(cls,fn,t)=>{const g=panGrip(cls,t);c.append(g);panDrag(g,e=>free()?rect():false,(dx,dy,ev,s)=>{fn(dx,dy,s);},()=>store());return g;};
+  mk('pg-v pg-l',(dx,dy,s)=>{const w=panClamp(s.w-dx,MINW,innerWidth-20);fix({x:s.x+s.w-w,y:s.y,w,h:s.h});},'Ensanchar la ventana de Gea');
+  mk('pg-v pg-r',(dx,dy,s)=>{const w=panClamp(s.w+dx,MINW,innerWidth-20);fix({x:s.x,y:s.y,w,h:s.h});},'Ensanchar la ventana de Gea');
+  mk('pg-h pg-t',(dx,dy,s)=>{const h=panClamp(s.h-dy,MINH,innerHeight-20);fix({x:s.x,y:s.y+s.h-h,w:s.w,h});},'Alargar la ventana de Gea');
+  mk('pg-h pg-b',(dx,dy,s)=>{const h=panClamp(s.h+dy,MINH,innerHeight-20);fix({x:s.x,y:s.y,w:s.w,h});},'Alargar la ventana de Gea');
+  mk('pg-c pg-tl',(dx,dy,s)=>{const w=panClamp(s.w-dx,MINW,innerWidth-20),h=panClamp(s.h-dy,MINH,innerHeight-20);fix({x:s.x+s.w-w,y:s.y+s.h-h,w,h});},'Cambiar el tamaño de Gea');
+  mk('pg-c pg-br',(dx,dy,s)=>{const w=panClamp(s.w+dx,MINW,innerWidth-20),h=panClamp(s.h+dy,MINH,innerHeight-20);fix({x:s.x,y:s.y,w,h});},'Cambiar el tamaño de Gea');
+  /* mover: arrastrando el encabezado (fuera de los botones) */
+  const head=c.querySelector('.chat-h');if(head&&!head._mv){head._mv=1;head.style.touchAction='none';head.style.cursor='grab';
+    head.addEventListener('pointerdown',e=>{if(!free()||e.target.closest('button,input,a,select'))return;const s=rect();head.setPointerCapture(e.pointerId);head.style.cursor='grabbing';
+      const mv=ev=>{const x=panClamp(s.x+ev.clientX-e.clientX,-s.w+120,innerWidth-120),y=panClamp(s.y+ev.clientY-e.clientY,0,innerHeight-60);fix({x,y,w:s.w,h:s.h});};
+      const up=()=>{head.removeEventListener('pointermove',mv);head.removeEventListener('pointerup',up);head.removeEventListener('pointercancel',up);head.style.cursor='grab';store();};
+      head.addEventListener('pointermove',mv);head.addEventListener('pointerup',up);head.addEventListener('pointercancel',up);});
+    head.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;['left','top','right','bottom','width','height'].forEach(k=>c.style.removeProperty(k));delete PAN.v.chat;panSave();});}
+  place();}
+/* ---- paneles del Visor 3D ---- */
+function pan3d(){
+  const s=document.querySelector('.v3side:not(.ge-side)');if(s&&!s.querySelector(':scope>.pgrip')){s.style.position='relative';if(PAN.v.v3w)s.style.width=PAN.v.v3w+'px';
+    const g=panGrip('pg-v pg-l','Arrastra para ensanchar el panel');s.append(g);panDrag(g,()=>({w:s.getBoundingClientRect().width}),(dx,dy,ev,st)=>{const w=panClamp(st.w-dx,220,Math.min(innerWidth*.7,760));s.style.width=w+'px';PAN.v.v3w=Math.round(w);try{v3resize&&v3resize();}catch(e){}},()=>panSave());}
+  const g2=document.querySelector('.ge-panel');if(g2&&!g2.querySelector(':scope>.pgrip')){if(PAN.v.gew)g2.style.width=PAN.v.gew+'px';
+    const g=panGrip('pg-v pg-r','Arrastra para ensanchar el panel');g2.append(g);panDrag(g,()=>({w:g2.getBoundingClientRect().width}),(dx,dy,ev,st)=>{const w=panClamp(st.w+dx,240,Math.min(innerWidth*.8,820));g2.style.width=w+'px';PAN.v.gew=Math.round(w);},()=>panSave());}}
+function panInit(){panSide('left','right','lw',180,280);panSide('right','left','rw',200,300);panSplit();panChat();pan3d();}
+panInit();setTimeout(panInit,500);setTimeout(panInit,1800);
+{let q=0;new MutationObserver(()=>{if(q)return;q=setTimeout(()=>{q=0;panInit();},120);}).observe(document.body,{childList:true,subtree:true});}
 
 /* =====================================================================
    Pantalla de acceso animada: la Tierra vista desde el espacio.
