@@ -1354,6 +1354,12 @@ body.locked>*:not(#authgate){visibility:hidden!important}
 .cn-r{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid rgba(128,128,128,.15);font-size:13px}
 .cn-s{font-weight:600;white-space:nowrap}.cn-s.ok{color:#1d8a4a}.cn-s.bad{color:#d0453a}
 
+/* editar terreno */
+.terrcard{position:absolute;z-index:8;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.96);color:#1c1c1e;border-radius:12px;padding:4px 6px;box-shadow:0 4px 18px rgba(0,0,0,.28);font-weight:600;touch-action:manipulation}
+.terrcard .tc-in{width:104px;height:34px;border:1px solid #cfd3da;border-radius:8px;text-align:center;font-size:15px;font-weight:700;background:#fff;color:#111}
+.terrcard .tc-b{width:34px;height:34px;border-radius:8px;border:0;background:#2d6cdf;color:#fff;font-size:14px}
+.terrcard .tc-u{font-size:12px;color:#555}
+
 </style>
 </head>
 <body>
@@ -5653,8 +5659,8 @@ function saveFile(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href);},4000);}
 
 /* ===== proyecto ===== */
-function projectJSON(){return{app:'geolab-project',v:2,layouts:S.layouts||[],models:(typeof mbSaved==='function'?mbSaved():{}),felt:S.felt||null,m3d:(typeof V3!=='undefined'&&V3.specs)||[],dash:S.dash||null,notes:S.notes||[],name:S.projName,projCrs:S.projCrs,basemap:S.basemap,baseOp:S.baseOp,baseOn:S.baseOn,overlays:(S.overlays||[]).map(o=>({kind:o.kind,name:o.name,url:o.url,opts:o.opts,attr:o.attr,visible:o.visible,opacity:o.opacity})),view:{c:map.getCenter(),z:map.getZoom()},layers:[...S.layers].reverse().map(l=>({name:l.name,crs:l.crs,visible:l.visible,sym:l.sym,opacity:l.opacity,features:l.fc.features.map(f=>({type:'Feature',properties:f.properties,geometry:f.geometry}))}))};}
-function loadProject(j){S.projName=j.name||S.projName;S.layouts=j.layouts||[];S.felt=j.felt||null;S.dash=j.dash||null;S.notes=j.notes||[];NOTE.uid=Math.max(1,...S.notes.map(n=>n.id+1));if(typeof noteRenderAll==='function')setTimeout(noteRenderAll,50);if(j.m3d&&typeof v3loadSpecs==='function')v3loadSpecs(j.m3d);if(j.models&&typeof mbPut==='function'&&Object.keys(j.models).length)mbPut({...mbSaved(),...j.models});if(j.projCrs)setProjectCrs(j.projCrs,true);S.baseOp=j.baseOp??1;S.baseOn=j.baseOn!==false;if(j.basemap)setBasemap(j.basemap);(j.overlays||[]).forEach(o=>addOverlay({...o,quiet:true}));
+function projectJSON(){return{app:'geolab-project',v:2,layouts:S.layouts||[],models:(typeof mbSaved==='function'?mbSaved():{}),felt:S.felt||null,m3d:(typeof V3!=='undefined'&&V3.specs)||[],dash:S.dash||null,notes:S.notes||[],terr:(typeof TE!=='undefined'?TE.edits.map(e=>({id:e.id,name:e.name,poly:e.poly,mode:e.mode,val:e.val,w:e.w})):[]),name:S.projName,projCrs:S.projCrs,basemap:S.basemap,baseOp:S.baseOp,baseOn:S.baseOn,overlays:(S.overlays||[]).map(o=>({kind:o.kind,name:o.name,url:o.url,opts:o.opts,attr:o.attr,visible:o.visible,opacity:o.opacity})),view:{c:map.getCenter(),z:map.getZoom()},layers:[...S.layers].reverse().map(l=>({name:l.name,crs:l.crs,visible:l.visible,sym:l.sym,opacity:l.opacity,features:l.fc.features.map(f=>({type:'Feature',properties:f.properties,geometry:f.geometry}))}))};}
+function loadProject(j){S.projName=j.name||S.projName;S.layouts=j.layouts||[];S.felt=j.felt||null;S.dash=j.dash||null;S.notes=j.notes||[];if(typeof TE!=='undefined'){TE.edits=(j.terr||[]).map(e=>({...e,vol:{cut:0,fill:0,area:0}}));TE.uid=Math.max(1,...TE.edits.map(e=>e.id+1));}NOTE.uid=Math.max(1,...S.notes.map(n=>n.id+1));if(typeof noteRenderAll==='function')setTimeout(noteRenderAll,50);if(j.m3d&&typeof v3loadSpecs==='function')v3loadSpecs(j.m3d);if(j.models&&typeof mbPut==='function'&&Object.keys(j.models).length)mbPut({...mbSaved(),...j.models});if(j.projCrs)setProjectCrs(j.projCrs,true);S.baseOp=j.baseOp??1;S.baseOn=j.baseOn!==false;if(j.basemap)setBasemap(j.basemap);(j.overlays||[]).forEach(o=>addOverlay({...o,quiet:true}));
   for(const l of j.layers||[])addLayer({name:l.name,features:l.features,crs:l.crs,sym:l.sym,visible:l.visible,opacity:l.opacity,silent:true});
   if(j.view)map.setView(j.view.c,j.view.z);renderLayers();renderTitle();toast('Proyecto abierto','ok');}
 
@@ -8091,14 +8097,14 @@ function v3sunUpdate(){const t=V3.cam.t,sd=V3.sunD||(V3.sunD=new THREE.Vector3(.
 function v3ui(root){
   const B=(icn,t,cb,id)=>el('button',{class:'btn v3b',id,title:t,onclick:cb},icn);const T=(k,t,tip)=>el('button',{class:'btn v3b v3t','data-t':k,title:tip||t,onclick:()=>v3tool(k)},t);
   const top=el('div',{class:'cmp-top v3top'},el('button',{class:'btn',onclick:v3close},'✕ Cerrar'),el('b',{style:'margin:0 4px'},'Visor 3D'),
-    T('nav','🖐 Navegar','Arrastra: orbitar · dos dedos: mover y acercar'),T('sel','👆 Seleccionar','Toca un objeto; arrástralo para moverlo'),T('draw','✏️ Dibujar','Dibuja sobre el suelo'),T('push','↕ Empujar/Tirar','Arrastra hacia arriba/abajo para dar altura'),T('place','🌳 Colocar','Coloca casas, árboles, animales…'),
+    T('nav','🖐 Navegar','Arrastra: orbitar · dos dedos: mover y acercar'),T('sel','👆 Seleccionar','Toca un objeto; arrástralo para moverlo'),T('draw','✏️ Dibujar','Dibuja sobre el suelo'),T('push','↕ Empujar/Tirar','Arrastra hacia arriba/abajo para dar altura'),T('place','🌳 Colocar','Coloca casas, árboles, animales…'),T('terr','⛰ Terreno','Dibuja una zona y sube, baja o nivela el terreno (corte y relleno)'),
     el('i',{class:'cmp-sp'}),B('↶','Deshacer',v3undo),B('✏️ Lápiz: dedos navegan','Con el Apple Pencil dibujas, seleccionas y empujas; los dedos solo mueven la vista',e=>{V3.pen=!V3.pen;e.currentTarget.textContent=V3.pen?'✏️ Lápiz: dedos navegan':'✏️ Lápiz: dedos actúan';e.currentTarget.classList.toggle('primary',V3.pen);v3hint();},'v3pen'),B('📝 Nota ▾','Insertar texto, cuadros de información, imágenes y globos',e=>noteMenu(e.currentTarget,'3d')),B('✨ Gea','Pedirle a Gea que cree o coloque objetos 3D',()=>{document.body.classList.add('v3open');toggleChat(true);}),B('📂 Cargar capa ▾','Traer una capa del proyecto, de Corpocaldas, ArcGIS u OSM al visor 3D',e=>v3loadMenu(e.currentTarget)),B('Datos de prueba','Cargar finca, casas, animales, árboles y edificios de ejemplo',v3demo),B('Encuadrar','Encuadrar todo',()=>{v3fit();}),
     B('Capas ▾','Mostrar u ocultar capas en 3D',e=>v3layersMenu(e.currentTarget)),B('Vista ▾','Opciones de vista',e=>v3viewMenu(e.currentTarget)),B('Exportar ▾','Exportar',e=>v3exportMenu(e.currentTarget)));
   V3.cv=el('canvas',{class:'v3cv'});V3.stage=el('div',{class:'v3stage'},V3.cv,el('div',{class:'v3hint',id:'v3hint'}));V3.side=el('div',{class:'cmp-side v3side'});
   root.append(top,el('div',{class:'cmp-body'},V3.stage,V3.side));v3toolUI();top.querySelector('#v3pen')?.classList.add('primary');}
 function v3toolUI(){V3.dom.querySelectorAll('.v3t').forEach(b=>b.classList.toggle('primary',b.dataset.t===V3.tool));}
 function v3tool(k){V3.tool=k;V3.pts=[];v3preview();v3toolUI();v3panel();v3hint();}
-function v3hint(msg){const h=$('#v3hint');if(!h)return;const m={nav:'Arrastra para orbitar · dos dedos para mover/acercar',sel:'Toca un objeto para elegirlo · arrástralo para moverlo',draw:V3.pts.length?`${V3.pts.length} punto(s). Toca el primero o pulsa «Terminar» para cerrar`:'Toca el suelo, o traza a mano alzada con el Apple Pencil',push:'Elige un volumen y arrastra hacia arriba/abajo para cambiar su altura',place:`Toca el suelo para colocar: ${v3lib(V3.model).n}`,note:'Toca el terreno donde quieres la nota'};h.textContent=msg||m[V3.tool]||'';}
+function v3hint(msg){const h=$('#v3hint');if(!h)return;const m={nav:'Arrastra para orbitar · dos dedos para mover/acercar',sel:'Toca un objeto para elegirlo · arrástralo para moverlo',draw:V3.pts.length?`${V3.pts.length} punto(s). Toca el primero o pulsa «Terminar» para cerrar`:'Toca el suelo, o traza a mano alzada con el Apple Pencil',push:'Elige un volumen y arrastra hacia arriba/abajo para cambiar su altura',place:`Toca el suelo para colocar: ${v3lib(V3.model).n}`,note:'Toca el terreno donde quieres la nota',terr:'Toca «Dibujar zona» y traza el área sobre el terreno'};h.textContent=msg||m[V3.tool]||'';}
 function v3menu(btn,items){popMenu?popMenu(btn,items):null;}
 function v3layersMenu(btn){v3menu(btn,S.layers.filter(l=>l.gt!=='none').map(l=>({label:(l.visible?'☑ ':'☐ ')+l.name,cb:()=>{setVisible(l,!l.visible);v3buildLayer(l);v3fixPick();V3.dirty=true;}})));}
 function v3viewMenu(btn){v3menu(btn,[{label:(V3.base?'☑':'☐')+' Mapa base de OpenStreetMap en el suelo',cb:()=>v3setBase(!V3.base)},{label:(V3.shadows?'☑':'☐')+' Sombras',cb:()=>{V3.shadows=!V3.shadows;V3.dirty=true;}},{label:(V3.grid?'☑':'☐')+' Cuadrícula (10 m)',cb:()=>{V3.grid=!V3.grid;V3.gridH.visible=V3.grid;V3.dirty=true;}},{label:'Vista desde arriba (planta)',cb:()=>{V3.cam.el=1.5;v3cam();}},{label:'Vista en perspectiva',cb:()=>{V3.cam.el=.75;v3cam();}}]);}
@@ -8172,6 +8178,7 @@ function v3events(){const cv=V3.cv,ptr=new Map();let g=null;
     g={mode:'one',x:e.clientX,y:e.clientY,t0:performance.now(),moved:false,btn:e.button,shift:e.shiftKey};
     g.pen=e.pointerType==='pen';if(e.pointerType==='pen')V3.lastPen=performance.now();g.nav=V3.pen&&e.pointerType==='touch';g.trace=null;
     if(g.nav){return;}
+    if(V3.tool==='terr'&&typeof terrDown==='function'&&terrDown(e,g))return;
     if(V3.tool==='sel'||V3.tool==='push'){const h=v3hit(e);if(h){if(!V3.sel||V3.sel.fid!==h.fid||V3.sel.lid!==h.lid)v3select({lid:h.lid,fid:h.fid});const sf=v3selFeature();
         if(sf){g.drag=V3.tool;const p=v3groundPt(e);g.p0=p;g.h0=h.h.point.clone();g.snapL=sf;g.start=JSON.stringify(sf.f.geometry);g.alt0=v3alt(sf.f);g.did=false;
           const cf=new THREE.Vector3();V3.camera.getWorldDirection(cf);cf.y=0;cf.normalize();g.vpl=new THREE.Plane(cf.clone().negate(),0);g.vpl.constant=-g.vpl.normal.dot(g.h0);}}
@@ -8179,24 +8186,27 @@ function v3events(){const cv=V3.cv,ptr=new Map();let g=null;
   cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;if(!g)return;
     if(g.mode==='two'&&ptr.size>=2){const[a,b]=[...ptr.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;if(g.d>0){V3.cam.d*=g.d/d;}pan(mx-g.mx,my-g.my);g.d=d;g.mx=mx;g.my=my;return;}
     if(g.mode!=='one')return;if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>5)g.moved=true;if(!g.moved)return;
+    if(g.drag==='thandle'){terrDrag(e,g);return;}
     if(g.drag==='sel'&&g.p0){const p1=v3groundPt(e);if(p1){const o=V3.groups[V3.sel.lid]?.children.find(c=>c.userData.fid===V3.sel.fid);if(o){g.dx=p1.x-g.p0.x;g.dz=p1.z-g.p0.z;o.position.x=(g.base0??(g.base0=o.position.x))+g.dx;o.position.z=(g.base1??(g.base1=o.position.z))+g.dz;g.did=true;v3box();V3.dirty=true;}}return;}
     if(g.drag==='push'){const rc=v3ray(e);const q=new THREE.Vector3();if(rc.ray.intersectPlane(g.vpl,q)){let h=Math.max(0,g.alt0+(q.y-g.h0.y));h=Math.round(h*10)/10;g.newH=h;const{f}=g.snapL;const o=V3.groups[V3.sel.lid]?.children.find(c=>c.userData.fid===V3.sel.fid);
         f.properties=f.properties||{};g.did=true;g.livePush=h;if(o){const bb0=new THREE.Box3().setFromObject(o);const cur=Math.max(.001,bb0.max.y);v3pushLive(o,h);}const hint=$('#v3hint');if(hint)hint.textContent=`Altura: ${h} m`;}return;}
     if(g.pen&&V3.tool==='draw'&&!g.drag){const p3=v3groundPt(e);if(p3){const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];g.trace=g.trace||[];for(const ev of (evs.length?evs:[e])){const q=v3groundPt(ev)||p3,l=g.trace[g.trace.length-1];if(!l||Math.hypot(q.x-l.x,q.z-l.z)>=Math.max(.15,V3.cam.d*.004))g.trace.push(q);}
         V3.pts=v3penPts(g.trace);v3preview();}return;}
     if(g.nav){V3.cam.az-=dx*.006;V3.cam.el+=dy*.006;v3cam();return;}
-    if(!g.drag&&(V3.tool==='nav'||g.btn===2||g.shift||V3.tool==='sel'||V3.tool==='push'||V3.tool==='draw'&&g.moved||V3.tool==='place')){
+    if(!g.drag&&(V3.tool==='nav'||g.btn===2||g.shift||V3.tool==='sel'||V3.tool==='push'||V3.tool==='draw'&&g.moved||V3.tool==='place'||V3.tool==='terr')){
       if(g.btn===2||g.shift)pan(dx,dy);else{V3.cam.az-=dx*.006;V3.cam.el+=dy*.006;v3cam();}}});
   const up=e=>{ptr.delete(e.pointerId);if(!g)return;const gg=g;if(ptr.size===0)g=null;else return;
     if(gg.mode!=='one')return;
     if(gg.drag==='sel'&&gg.did){const sf=gg.snapL;v3snap(sf.L);sf.f.geometry=mapGeom(JSON.parse(gg.start),c=>c);const dlon=gg.dx/V3.o.kx,dlat=-gg.dz/V3.o.ky;sf.f.geometry=mapGeom(sf.f.geometry,c=>[c[0]+dlon,c[1]+dlat]);v3refresh(sf.L,sf.f);return;}
     if(gg.drag==='push'&&gg.did&&gg.newH!=null){const sf=gg.snapL;v3snap(sf.L);sf.f.properties.altura=gg.newH;v3refresh(sf.L,sf.f);v3hint();return;}
+    if(gg.drag==='thandle'){terrLive(true);return;}
     if(gg.nav)return;
     if(gg.pen&&V3.tool==='draw'&&gg.trace&&gg.trace.length>1){const tr=gg.trace;if(V3.draw==='rect'||V3.draw==='circ')V3.pts=[v3snapPt(tr[0]),v3snapPt(tr[tr.length-1])];else{V3.pts=v3penPts(tr,true);}if((V3.draw==='line'&&V3.pts.length>=2)||(V3.draw==='poly'&&V3.pts.length>=3)||V3.draw==='rect'||V3.draw==='circ'){v3finish();}else{V3.pts=[];v3preview();}return;}
     if(gg.moved)return;
     /* toque simple */
     if(V3.tool==='draw'){const p=v3groundPt(e);if(p)v3drawPt(p);}
     else if(V3.tool==='place'){const p=v3groundPt(e);if(p)v3placeAt(p);}
+    else if(V3.tool==='terr'&&typeof terrTap==='function'){terrTap(e);}
     else if(V3.tool==='note'){const p=v3groundPt(e);if(p){NOTE.move?noteAt(v3ll(p.x,p.z)):noteAt(v3ll(p.x,p.z));}}
     else if(V3.tool==='sel'||V3.tool==='push'){const h=v3hit(e);v3select(h?{lid:h.lid,fid:h.fid}:null);}};
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);g=null;});
@@ -9460,6 +9470,209 @@ function v3terrainUI(){
   v3hudUpdate();}
 function v3hudUpdate(){const b=$('#t3bar');if(!b||!V3.camera)return;const c=V3.cam,m=2*c.d*Math.tan(V3.camera.fov*Math.PI/360)/(V3.stage.clientHeight||600);const target=m*110;const pw=Math.pow(10,Math.floor(Math.log10(target)));const n=[1,2,5,10].map(k=>k*pw).reduce((a,k)=>Math.abs(k-target)<Math.abs(a-target)?k:a);
   b.style.width=(n/m)+'px';$('#t3sc').textContent=n>=1000?`${n/1000} km`:`${n} m`;const cp=$('#t3comp');if(cp)cp.style.transform=`rotate(${c.az}rad)`;const ey=$('#t3eye');if(ey&&V3.camera){const ah=V3.camera.position.y-(T3.on&&T3.H?v3h(V3.camera.position.x,V3.camera.position.z):0)+(T3.on&&T3.H?T3.e0:0);ey.textContent='Altura de vista '+(ah>=1000?(ah/1000).toFixed(2)+' km':Math.round(ah)+' m');}const at=$('#t3at');if(at)at.textContent=T3.on&&T3.H?[T3_IMG[T3.img].a,'Relieve: Terrain Tiles (Mapzen/AWS), SRTM'].filter(Boolean).join(' · '):'';}
+
+/* =====================================================================
+   Visor 3D · EDITAR TERRENO (corte y relleno)
+   Dibuja una zona sobre el terreno, súbela/bájala o nivélala a una cota,
+   con transición (talud) suave hacia el terreno vecino. Las curvas de
+   nivel y los volúmenes se actualizan en vivo. Las ediciones se guardan
+   en coordenadas geográficas dentro del proyecto.
+   ===================================================================== */
+const TE={st:'idle',pts:[],edits:[],cur:null,snap:'',hist:[],iv:5,cont:true,grp:null,cg:null,ov:null,handle:null,card:null,raf:0,rb:0,uid:1};
+const terrOK=()=>!!(V3.open&&T3.on&&T3.H&&T3.H0);
+const terrSm=t=>{t=t<0?0:t>1?1:t;return t*t*(3-2*t);};
+function terrPip(P,x,z){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+function terrNear(P,x,z){let bd=1e18,bx=0,bz=0;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[j],b=P[i],dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz;let t=L?((x-a[0])*dx+(z-a[1])*dz)/L:0;t=t<0?0:t>1?1:t;const qx=a[0]+t*dx,qz=a[1]+t*dz,d=(x-qx)*(x-qx)+(z-qz)*(z-qz);if(d<bd){bd=d;bx=qx;bz=qz;}}return[Math.sqrt(bd),bx,bz];}
+function terrSamp(Hp,x,z){const R=T3.half,N=T3.N,W=N+1;let u=(x+R)/(2*R)*N,w=(z+R)/(2*R)*N;u=Math.max(0,Math.min(N-.0001,u));w=Math.max(0,Math.min(N-.0001,w));const j=Math.floor(u),i=Math.floor(w),fu=u-j,fw=w-i;
+  return(Hp[i*W+j]*(1-fu)+Hp[i*W+j+1]*fu)*(1-fw)+(Hp[(i+1)*W+j]*(1-fu)+Hp[(i+1)*W+j+1]*fu)*fw;}
+/* recalcula el relieve = relieve original + todas las ediciones, en orden */
+function terrApply(){
+  if(!T3.H0||!T3.H)return;const H=T3.H,N=T3.N,W=N+1,R=T3.half,cell=2*R/N;H.set(T3.H0);
+  for(const e of TE.edits){const P=(e.poly||[]).map(v3xz);if(P.length<3){e.vol={cut:0,fill:0,area:0};continue;}
+    const w=Math.max(0,+e.w||0);let x0=1e18,x1=-1e18,z0=1e18,z1=-1e18;for(const p of P){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1]);}
+    const j0=Math.max(0,Math.floor((x0-w+R)/cell)),j1=Math.min(N,Math.ceil((x1+w+R)/cell)),i0=Math.max(0,Math.floor((z0-w+R)/cell)),i1=Math.min(N,Math.ceil((z1+w+R)/cell));
+    const Hp=H.slice(),tgt=(+e.val||0)-T3.e0;let cut=0,fill=0,area=0;
+    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const x=-R+cell*j,z=-R+cell*i;let ins=terrPip(P,x,z),d=0,q=null;
+      if(!ins){if(w<=0)continue;q=terrNear(P,x,z);d=q[0];if(d>=w)continue;}
+      const k=i*W+j,b=Hp[k];let nh;
+      if(e.mode==='delta')nh=ins?b+(+e.val||0):b+(+e.val||0)*(1-terrSm(d/w));
+      else nh=ins?tgt:b+(tgt-terrSamp(Hp,q[1],q[2]))*(1-terrSm(d/w));
+      H[k]=nh;const dz=nh-b;if(dz>0)fill+=dz;else cut-=dz;if(Math.abs(dz)>.005)area++;}
+    e.vol={cut:cut*cell*cell,fill:fill*cell*cell,area:area*cell*cell};}}
+function terrMesh(){const g=V3.gnd&&V3.gnd.geometry;if(!g||!T3.H)return;const pa=g.attributes.position;if(pa.count!==T3.H.length){v3ground();return;}
+  for(let k=0;k<pa.count;k++)pa.setY(k,T3.H[k]*T3.ex);pa.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();V3.dirty=true;}
+/* ---- curvas de nivel (marching squares) ---- */
+function terrSegs(iv,cb){
+  const H=T3.H,H0=T3.H0,N=T3.N,W=N+1,R=T3.half,cell=2*R/N,e0=T3.e0;let mn=1e18,mx=-1e18;for(let k=0;k<H.length;k++){const v=H[k];if(v<mn)mn=v;if(v>mx)mx=v;}
+  let l0=Math.ceil((mn+e0)/iv),l1=Math.floor((mx+e0)/iv);if(l1-l0>400){return false;}
+  for(let li=l0;li<=l1;li++){const L=li*iv-e0+1e-4;
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){const k=i*W+j,a=H[k],b=H[k+1],c=H[k+W+1],d=H[k+W];
+      const lo=Math.min(a,b,c,d),hi=Math.max(a,b,c,d);if(L<lo||L>hi)continue;
+      const cs=(a>=L?1:0)|(b>=L?2:0)|(c>=L?4:0)|(d>=L?8:0);if(cs===0||cs===15)continue;
+      const mod=Math.abs(H[k]-H0[k])>.01||Math.abs(b-H0[k+1])>.01||Math.abs(c-H0[k+W+1])>.01||Math.abs(d-H0[k+W])>.01;
+      const E=(n)=>{ // 0 arriba,1 derecha,2 abajo,3 izquierda
+        if(n===0){const t=(L-a)/(b-a);return[-R+cell*(j+t),-R+cell*i,(k)*2];}
+        if(n===1){const t=(L-b)/(c-b);return[-R+cell*(j+1),-R+cell*(i+t),(k+1)*2+1];}
+        if(n===2){const t=(L-d)/(c-d);return[-R+cell*(j+t),-R+cell*(i+1),(k+W)*2];}
+        const t=(L-a)/(d-a);return[-R+cell*j,-R+cell*(i+t),k*2+1];};
+      const P=[];const pr=(m,n)=>P.push([m,n]);
+      switch(cs){case 1:case 14:pr(3,0);break;case 2:case 13:pr(0,1);break;case 3:case 12:pr(3,1);break;case 4:case 11:pr(1,2);break;case 6:case 9:pr(0,2);break;case 7:case 8:pr(3,2);break;
+        case 5:if((a+b+c+d)/4>=L){pr(0,1);pr(3,2);}else{pr(3,0);pr(1,2);}break;
+        case 10:if((a+b+c+d)/4>=L){pr(3,0);pr(1,2);}else{pr(0,1);pr(3,2);}break;}
+      for(const[m,n] of P)cb(L+e0-1e-4,E(m),E(n),mod);}}
+  return true;}
+function terrContours(){
+  if(TE.cg){V3.scene&&V3.scene.remove(TE.cg);TE.cg.geometry.dispose();TE.cg=null;}
+  if(!TE.cont||!terrOK()||!V3.scene){V3.dirty=true;return;}
+  const pos=[],col=[],ex=T3.ex,iv=TE.iv,mj=iv*5,C={n:[.46,.46,.48],m:[.18,.18,.2],rn:[.93,.32,.2],rm:[.62,.1,.06]};
+  const ok=terrSegs(iv,(lv,a,b,mod)=>{const master=Math.abs(lv/mj-Math.round(lv/mj))<1e-6;const c=mod?(master?C.rm:C.rn):(master?C.m:C.n);const y=(lv-T3.e0)*ex+.35;pos.push(a[0],y,a[1],b[0],y,b[1]);col.push(...c,...c);});
+  if(!ok){toast('Demasiadas curvas: aumenta el intervalo','err');return;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({vertexColors:true}));m.raycast=()=>{};m.frustumCulled=false;TE.cg=m;V3.scene.add(m);V3.dirty=true;}
+/* ---- actualización con límite de cuadros ---- */
+function terrLive(full){
+  if(!TE.raf)TE.raf=requestAnimationFrame(()=>{TE.raf=0;terrApply();terrMesh();terrContours();terrOverlay();terrHandle();terrCardPos();terrStats();});
+  clearTimeout(TE.rb);TE.rb=setTimeout(()=>{if(terrOK()){v3buildAll();V3.dirty=true;}},full?60:450);}
+/* ---- dibujo ---- */
+function terrClear(){for(const k of['grp','ov']){if(TE[k]){V3.scene&&V3.scene.remove(TE[k]);TE[k].traverse(o=>{if(o.geometry)o.geometry.dispose();});TE[k]=null;}}V3.dirty=true;}
+function terrDrawPreview(){
+  if(TE.grp){V3.scene.remove(TE.grp);TE.grp.traverse(o=>{if(o.geometry)o.geometry.dispose();});TE.grp=null;}
+  if(!TE.pts.length){V3.dirty=true;return;}const g=new THREE.Group(),r=Math.max(.5,V3.cam.d*.007);
+  const P=TE.pts.map(p=>new THREE.Vector3(p.x,v3h(p.x,p.z)+.6,p.z));
+  if(P.length>1)g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(P),new THREE.LineBasicMaterial({color:0x2d6cdf})));
+  P.forEach((p,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(i===0?r*1.5:r,10,10),new THREE.MeshBasicMaterial({color:i===0?0xe5532d:0x2d6cdf}));m.position.copy(p);g.add(m);});
+  g.traverse(o=>o.raycast=()=>{});TE.grp=g;V3.scene.add(g);V3.dirty=true;}
+function terrOverlay(){ // zona azul sobre el terreno (ya editado)
+  if(TE.ov){V3.scene.remove(TE.ov);TE.ov.traverse(o=>{if(o.geometry)o.geometry.dispose();});TE.ov=null;}
+  const e=TE.cur;if(!e||!terrOK()||!V3.scene)return;const P=e.poly.map(v3xz);if(P.length<3)return;
+  const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],p[1])));let gm;try{gm=new THREE.ShapeGeometry(sh);}catch(er){return;}
+  const pa=gm.attributes.position;for(let k=0;k<pa.count;k++){pa.setXYZ(k,pa.getX(k),0,pa.getY(k));}
+  let gg=v3refine(gm,Math.max(T3.cell*1.1,3));const q=gg.attributes.position;for(let k=0;k<q.count;k++)q.setY(k,v3h(q.getX(k),q.getZ(k))+.5);gg.computeVertexNormals();
+  const grp=new THREE.Group();grp.add(new THREE.Mesh(gg,new THREE.MeshBasicMaterial({color:0x4a7be0,transparent:true,opacity:.42,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})));
+  const L=P.map(p=>new THREE.Vector3(p[0],v3h(p[0],p[1])+.7,p[1]));L.push(L[0].clone());grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(L),new THREE.LineBasicMaterial({color:0x1f4fc0})));
+  const r=Math.max(.5,V3.cam.d*.006);for(const p of P){const m=new THREE.Mesh(new THREE.SphereGeometry(r,8,8),new THREE.MeshBasicMaterial({color:0xffffff}));m.position.set(p[0],v3h(p[0],p[1])+.9,p[1]);grp.add(m);}
+  grp.traverse(o=>o.raycast=()=>{});TE.ov=grp;V3.scene.add(grp);V3.dirty=true;}
+/* flecha para arrastrar la cota */
+function terrCenter(){const e=TE.cur;if(!e)return null;const P=e.poly.map(v3xz);let x=0,z=0;for(const p of P){x+=p[0];z+=p[1];}x/=P.length;z/=P.length;return{x,z,y:v3h(x,z)};}
+function terrHandle(){
+  if(TE.handle){V3.scene.remove(TE.handle.g);TE.handle.g.traverse(o=>{if(o.geometry)o.geometry.dispose();});TE.handle=null;}
+  const c=terrCenter();if(!c||!V3.scene)return;const s=Math.max(1,V3.cam.d*.03),g=new THREE.Group(),mat=new THREE.MeshBasicMaterial({color:0x2d6cdf,depthTest:false});
+  const up=new THREE.Mesh(new THREE.ConeGeometry(s*.45,s*.8,16),mat),dn=new THREE.Mesh(new THREE.ConeGeometry(s*.45,s*.8,16),mat);up.position.y=s*.55;dn.position.y=-s*.55;dn.rotation.x=Math.PI;
+  const hit=new THREE.Mesh(new THREE.SphereGeometry(s*1.3,10,10),new THREE.MeshBasicMaterial({visible:false}));g.add(up,dn,hit);g.position.set(c.x,c.y+s*2.2,c.z);g.renderOrder=999;
+  up.raycast=()=>{};dn.raycast=()=>{};TE.handle={g,hit,s};V3.scene.add(g);V3.dirty=true;}
+function terrCardPos(){const k=TE.card,h=TE.handle;if(!k)return;if(!h||!V3.camera){k.style.display='none';return;}
+  const v=h.g.position.clone().project(V3.camera);if(v.z>1||v.z<-1){k.style.display='none';return;}const w=V3.stage.clientWidth,hh=V3.stage.clientHeight;k.style.display='flex';k.style.left=Math.max(8,Math.min(w-190,(v.x*.5+.5)*w+26))+'px';k.style.top=Math.max(8,Math.min(hh-48,(-v.y*.5+.5)*hh-18))+'px';}
+function terrCardBuild(){
+  if(TE.card){TE.card.remove();TE.card=null;}if(!TE.cur)return;
+  const e=TE.cur,inp=el('input',{type:'number',step:'0.1',value:String(+(+e.val).toFixed(2)),class:'tc-in',inputmode:'decimal'});
+  inp.addEventListener('input',()=>{const v=parseFloat(inp.value);if(isFinite(v)){e.val=v;terrLive();terrFields();}});inp.addEventListener('pointerdown',ev=>ev.stopPropagation());
+  const st=d=>()=>{e.val=Math.round((+e.val+d)*100)/100;inp.value=String(+(+e.val).toFixed(2));terrLive();terrFields();};
+  const b=(t,d)=>el('button',{class:'tc-b',type:'button',onclick:st(d),onpointerdown:ev=>ev.stopPropagation()},t);
+  TE.card=el('div',{class:'terrcard'},b('▼',-.5),inp,el('span',{class:'tc-u'},e.mode==='delta'?'m ±':'m'),b('▲',.5));TE.card.inp=inp;V3.stage.append(TE.card);terrCardPos();}
+function terrFields(){const e=TE.cur;if(!e)return;if(TE.card&&TE.card.inp&&document.activeElement!==TE.card.inp)TE.card.inp.value=String(+(+e.val).toFixed(2));const f=TE.fv;if(f&&document.activeElement!==f)f.value=String(+(+e.val).toFixed(2));}
+/* eventos de la vista 3D (llamados desde v3events) */
+function terrDown(e,g){if(V3.tool!=='terr'||!TE.cur||!TE.handle)return false;const h=v3ray(e).intersectObject(TE.handle.hit,false)[0];if(!h)return false;
+  g.drag='thandle';g.v0=+TE.cur.val;g.y0=h.point.y;const cf=new THREE.Vector3();V3.camera.getWorldDirection(cf);cf.y=0;cf.normalize();g.vpl=new THREE.Plane(cf.clone().negate(),0);g.vpl.constant=-g.vpl.normal.dot(h.point);g.moved=true;return true;}
+function terrDrag(e,g){const q=new THREE.Vector3();if(!v3ray(e).ray.intersectPlane(g.vpl,q))return;TE.cur.val=Math.round((g.v0+(q.y-g.y0)/T3.ex)*10)/10;terrFields();terrLive();}
+function terrTap(e){
+  if(!terrOK()){toast('Activa «Relieve real» para editar el terreno','err');return;}
+  if(TE.st!=='draw'){if(!TE.cur)terrBegin();else return;}
+  const p=v3groundPt(e);if(!p)return;
+  if(TE.pts.length>=3){const a=TE.pts[0];if(Math.hypot(p.x-a.x,p.z-a.z)<Math.max(2,V3.cam.d*.02)){terrClose();return;}}
+  TE.pts.push(p);terrDrawPreview();terrHint();terrPanel();}
+function terrBegin(){if(TE.cur)return;TE.st='draw';TE.pts=[];terrHint();terrPanel();}
+function terrClose(){
+  if(TE.pts.length<3){toast('Pon al menos 3 puntos','err');return;}
+  const poly=TE.pts.map(p=>v3ll(p.x,p.z));TE.pts=[];if(TE.grp){V3.scene.remove(TE.grp);TE.grp=null;}
+  TE.snap=JSON.stringify(TE.edits);let s=0,n=0;const P=poly.map(v3xz);let x0=1e18,x1=-1e18,z0=1e18,z1=-1e18;for(const p of P){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1]);}
+  for(let k=0;k<30;k++)for(let l=0;l<30;l++){const x=x0+(x1-x0)*(k+.5)/30,z=z0+(z1-z0)*(l+.5)/30;if(terrPip(P,x,z)){s+=v3h(x,z)/T3.ex;n++;}}
+  const mean=n?s/n+T3.e0:T3.e0;const e={id:TE.uid++,name:'Zona '+(TE.edits.length+1),poly,mode:'set',val:Math.round(mean*10)/10,w:Math.max(5,Math.round(T3.cell)),vol:{cut:0,fill:0,area:0}};
+  TE.edits.push(e);TE.cur=e;TE.isNew=true;TE.st='edit';terrCardBuild();terrLive(true);terrHint();terrPanel();
+  if(Math.max(x1-x0,z1-z0)<T3.cell*3)toast('La zona es pequeña para la malla actual ('+Math.round(T3.cell)+' m). Usa una malla más fina en el panel.','err');}
+function terrCommit(){if(!TE.cur)return;terrApply();TE.hist.push(TE.snap);if(TE.hist.length>30)TE.hist.shift();TE.cur=null;TE.isNew=false;TE.st='idle';terrCardBuild();terrOverlay();terrHandle();terrHint();terrPanel();terrLive(true);toast('Zona aplicada','ok');}
+function terrCancel(){if(TE.st==='draw'&&!TE.cur){TE.st='idle';TE.pts=[];terrDrawPreview();terrHint();terrPanel();return;}
+  if(TE.cur){TE.edits=JSON.parse(TE.snap||'[]');TE.cur=null;TE.isNew=false;TE.st='idle';terrCardBuild();terrOverlay();terrHandle();terrHint();terrPanel();terrLive(true);}}
+function terrSelect(id){if(TE.cur)terrCommit();const e=TE.edits.find(x=>x.id===id);if(!e)return;TE.snap=JSON.stringify(TE.edits);TE.cur=e;TE.isNew=false;TE.st='edit';terrCardBuild();terrLive(true);terrHint();terrPanel();
+  const P=e.poly.map(v3xz);let x=0,z=0;for(const p of P){x+=p[0];z+=p[1];}V3.cam.t.x=x/P.length;V3.cam.t.z=z/P.length;v3cam();}
+function terrDelete(id){TE.hist.push(JSON.stringify(TE.edits));if(TE.cur&&TE.cur.id===id){TE.cur=null;TE.st='idle';}TE.edits=TE.edits.filter(e=>e.id!==id);terrCardBuild();terrOverlay();terrHandle();terrLive(true);terrHint();terrPanel();}
+function terrUndo(){if(TE.cur){terrCancel();return;}const s=TE.hist.pop();if(s==null){toast('Nada que deshacer');return;}TE.edits=JSON.parse(s);terrLive(true);terrPanel();}
+function terrReset(){TE.hist.push(JSON.stringify(TE.edits));TE.edits=[];TE.cur=null;TE.st='idle';terrCardBuild();terrOverlay();terrHandle();terrLive(true);terrHint();terrPanel();toast('Terreno restablecido','ok');}
+/* ---- resumen ---- */
+const terrFmt=v=>v>=1e6?(v/1e6).toFixed(2)+' hm³':Math.round(v).toLocaleString('es-CO')+' m³';
+function terrStats(){const c=TE.edits.reduce((a,e)=>a+(e.vol?.cut||0),0),f=TE.edits.reduce((a,e)=>a+(e.vol?.fill||0),0),a=TE.edits.reduce((s,e)=>s+(e.vol?.area||0),0);
+  const t=$('#terrSum');if(t)t.textContent=`Corte ${terrFmt(c)} · Relleno ${terrFmt(f)} · Área ${Math.round(a).toLocaleString('es-CO')} m²`;
+  const ev=TE.cur&&$('#terrCur');if(ev)ev.textContent=`Esta zona: corte ${terrFmt(TE.cur.vol?.cut||0)} · relleno ${terrFmt(TE.cur.vol?.fill||0)}`;}
+function terrHint(){const h=$('#v3hint');if(!h||V3.tool!=='terr')return;
+  h.textContent=TE.cur?'Arrastra la flecha azul o escribe la cota · toca «Aplicar» para dejar el cambio':TE.st==='draw'?(TE.pts.length>=3?`${TE.pts.length} puntos · toca el primer punto (rojo) o «Cerrar zona»`:`${TE.pts.length} punto(s) · toca el terreno para trazar la zona`):'Toca «Dibujar zona» y traza el área sobre el terreno';}
+/* ---- panel lateral ---- */
+function terrPanel(){
+  if(V3.tool!=='terr'||!V3.side)return;const s=V3.side;s.innerHTML='';
+  const row=(l,c)=>el('div',{class:'frow'},el('label',{},l),c);
+  const sel=(opts,cur,cb)=>{const x=el('select',{class:'t3s',style:'width:100%'},...opts.map(([v,l])=>{const o=el('option',{value:v},l);if(String(v)===String(cur))o.selected=true;return o;}));x.addEventListener('change',()=>cb(x.value));return x;};
+  s.append(el('h3',{style:'margin:0 0 6px'},'⛰ Editar terreno'));
+  if(!terrOK()){s.append(el('p',{class:'desc'},T3.on?'Cargando el relieve… espera a que termine.':'Activa «Relieve real» (arriba a la izquierda) para poder editar el terreno.'));return;}
+  const e=TE.cur;
+  if(!e){
+    s.append(el('p',{class:'desc'},'Dibuja una zona sobre el terreno y súbela, bájala o nivélala a una cota. Se calculan corte y relleno.'),
+      el('div',{class:'inl',style:'gap:8px;flex-wrap:wrap'},TE.st==='draw'?el('button',{class:'btn primary',onclick:terrClose},'Cerrar zona'):el('button',{class:'btn primary',onclick:terrBegin},'＋ Dibujar zona'),TE.st==='draw'?el('button',{class:'btn',onclick:terrCancel},'Cancelar'):null));
+  }else{
+    const nm=el('input',{type:'text',value:e.name,style:'width:100%'});nm.addEventListener('input',()=>{e.name=nm.value;});
+    const fv=el('input',{type:'number',step:'0.1',value:String(+(+e.val).toFixed(2)),style:'width:100%',inputmode:'decimal'});TE.fv=fv;fv.addEventListener('input',()=>{const v=parseFloat(fv.value);if(isFinite(v)){e.val=v;if(TE.card&&TE.card.inp&&document.activeElement!==TE.card.inp)TE.card.inp.value=String(v);terrLive();}});
+    const wv=el('input',{type:'number',step:'1',min:'0',value:String(e.w),style:'width:100%',inputmode:'decimal'});wv.addEventListener('input',()=>{const v=parseFloat(wv.value);if(isFinite(v)&&v>=0){e.w=v;terrLive();}});
+    const modeSel=sel([['set','Nivelar a una cota (plataforma)'],['delta','Subir / bajar (desplazar el relieve)']],e.mode,v=>{
+      const P=e.poly.map(v3xz);if(v==='delta'&&e.mode==='set'){let s0=0,n=0;for(let k=0;k<P.length;k++){s0+=v3h(P[k][0],P[k][1])/T3.ex;n++;}e.val=Math.round((e.val-(s0/n+T3.e0))*10)/10;}
+      else if(v==='set'&&e.mode==='delta'){let s0=0,n=0;for(let k=0;k<P.length;k++){s0+=T3.H0[Math.round((P[k][1]+T3.half)/T3.cell)*(T3.N+1)+Math.round((P[k][0]+T3.half)/T3.cell)];n++;}e.val=Math.round((s0/n+T3.e0+e.val)*10)/10;}
+      e.mode=v;terrCardBuild();terrLive();terrPanel();});
+    s.append(row('Nombre',nm),row('Modo',modeSel),row(e.mode==='delta'?'Desplazamiento vertical (m)':'Cota final (m s. n. m.)',fv),
+      el('div',{class:'inl',style:'gap:6px;margin:-2px 0 6px'},...[['−5',-5],['−1',-1],['−.5',-.5],['+.5',.5],['+1',1],['+5',5]].map(([t,d])=>el('button',{class:'btn sm',onclick:()=>{e.val=Math.round((+e.val+d)*100)/100;terrFields();if(TE.card&&TE.card.inp)TE.card.inp.value=String(e.val);terrLive();}},t))),
+      row('Transición a los lados (m)',wv),el('small',{class:'muted'},'0 = pared vertical. Mayor valor = talud más suave. Un talud 1:3 de un corte de 5 m necesita ≈ 15 m.'),
+      el('div',{class:'inl',style:'gap:6px;flex-wrap:wrap;margin-top:6px'},...[0,5,10,20,40].map(v=>el('button',{class:'btn sm',onclick:()=>{e.w=v;wv.value=String(v);terrLive();}},v+' m'))),
+      el('div',{id:'terrCur',class:'muted',style:'font-size:12px;margin:8px 0'}),
+      el('div',{class:'inl',style:'gap:8px;flex-wrap:wrap'},el('button',{class:'btn primary',onclick:terrCommit},'Aplicar'),el('button',{class:'btn',onclick:terrCancel},TE.isNew?'Descartar':'Cancelar cambios'),el('button',{class:'btn danger',onclick:()=>terrDelete(e.id)},'Eliminar zona')));
+  }
+  s.append(el('div',{class:'grp'},'Zonas editadas'));
+  if(!TE.edits.length)s.append(el('small',{class:'muted'},'Aún no hay ediciones.'));
+  for(const x of TE.edits)s.append(el('div',{class:'inl',style:'justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line,#ddd)'},
+    el('a',{style:'cursor:pointer;flex:1',onclick:()=>terrSelect(x.id)},el('b',{},x.name),el('small',{class:'muted',style:'display:block'},(x.mode==='delta'?(x.val>=0?'+':'')+(+x.val).toFixed(1)+' m':'cota '+(+x.val).toFixed(1)+' m')+` · corte ${terrFmt(x.vol?.cut||0)} · relleno ${terrFmt(x.vol?.fill||0)}`)),
+    el('button',{class:'btn sm danger',title:'Eliminar',onclick:()=>terrDelete(x.id)},'✕')));
+  s.append(el('div',{id:'terrSum',style:'font-weight:600;font-size:12.5px;margin:8px 0'}),
+    el('div',{class:'inl',style:'gap:8px;flex-wrap:wrap'},el('button',{class:'btn',onclick:terrUndo},'↶ Deshacer'),el('button',{class:'btn danger',onclick:terrReset},'Restablecer terreno')));
+  const cb=el('input',{type:'checkbox',class:'chk'});cb.checked=TE.cont;cb.addEventListener('change',()=>{TE.cont=cb.checked;terrContours();});
+  s.append(el('div',{class:'grp'},'Curvas de nivel'),el('label',{class:'inl',style:'gap:8px'},cb,el('span',{},'Mostrar sobre el terreno (rojo = zona modificada)')),
+    row('Intervalo',sel([[1,'1 m'],[2,'2 m'],[5,'5 m'],[10,'10 m'],[20,'20 m'],[50,'50 m']],TE.iv,v=>{TE.iv=+v;terrContours();})),
+    el('div',{class:'inl',style:'gap:8px;flex-wrap:wrap'},el('button',{class:'btn',onclick:terrExportContours},'Curvas → capa SIG'),el('button',{class:'btn',onclick:terrExportZones},'Zonas → capa SIG')));
+  s.append(el('div',{class:'grp'},'Malla del terreno'),row('Resolución',sel([[200,'200 × 200 (rápida)'],[300,'300 × 300'],[400,'400 × 400'],[600,'600 × 600 (fina)']],T3.N,v=>{T3.N=+v;if(TE.cur)terrCommit();v3terrainLoad();})),
+    el('small',{class:'muted'},`Celda actual: ${T3.cell.toFixed(1)} m. Para zonas pequeñas usa el alcance de 2 km con malla 600 (celda ≈ 6,7 m). El relieve base (Terrain Tiles/SRTM) tiene ≈ 30 m de detalle real: lo que dibujes se suma a ese relieve.`));
+  terrStats();}
+/* ---- exportar a capas del SIG ---- */
+function terrChains(iv){
+  const segs=[];if(!terrSegs(iv,(lv,a,b,mod)=>segs.push({lv,a,b,mod})))return null;const out=[],by=new Map();
+  for(const sg of segs){const k=sg.lv;(by.get(k)||by.set(k,[]).get(k)).push(sg);}
+  for(const[lv,arr]of by){const adj=new Map();arr.forEach((s,i)=>{for(const n of[s.a[2],s.b[2]]){(adj.get(n)||adj.set(n,[]).get(n)).push(i);}});const used=new Uint8Array(arr.length);
+    const next=(node,from)=>{for(const i of adj.get(node)||[])if(!used[i]&&i!==from)return i;return -1;};
+    for(let i=0;i<arr.length;i++){if(used[i])continue;used[i]=1;let s=arr[i];const pts=[[s.a[0],s.a[1]],[s.b[0],s.b[1]]];let mod=s.mod,tail=s.b[2],head=s.a[2];
+      for(let cur=next(tail,i);cur>=0;cur=next(tail,cur)){used[cur]=1;const t=arr[cur],fw=t.a[2]===tail;pts.push(fw?[t.b[0],t.b[1]]:[t.a[0],t.a[1]]);tail=fw?t.b[2]:t.a[2];mod=mod||t.mod;}
+      for(let cur=next(head,i);cur>=0;cur=next(head,cur)){used[cur]=1;const t=arr[cur],fw=t.b[2]===head;pts.unshift(fw?[t.a[0],t.a[1]]:[t.b[0],t.b[1]]);head=fw?t.a[2]:t.b[2];mod=mod||t.mod;}
+      out.push({lv,pts,mod});}}
+  return out;}
+function terrExportContours(){
+  if(!terrOK())return;const iv=TE.iv,ch=terrChains(iv);if(!ch){toast('Demasiadas curvas: aumenta el intervalo','err');return;}
+  const feats=ch.filter(c=>c.pts.length>=2).map(c=>({type:'Feature',properties:{ELEV:Math.round(c.lv*100)/100,TIPO:Math.abs(c.lv/(iv*5)-Math.round(c.lv/(iv*5)))<1e-6?'maestra':'intermedia',MODIFICADA:c.mod?'sí':'no'},geometry:{type:'LineString',coordinates:c.pts.map(p=>v3ll(p[0],p[1]))}}));
+  if(!feats.length){toast('No hay curvas para exportar','err');return;}addLayer({name:'Curvas de nivel '+iv+' m'+(TE.edits.length?' (terreno modificado)':''),features:feats,crs:'EPSG:4326'});toast(feats.length+' curvas añadidas como capa','ok');}
+function terrExportZones(){
+  if(!TE.edits.length){toast('Aún no hay zonas editadas','err');return;}
+  const feats=TE.edits.map(e=>{const r=e.poly.slice();r.push(e.poly[0]);return{type:'Feature',properties:{NOMBRE:e.name,MODO:e.mode==='delta'?'desplazamiento':'nivelación',COTA_M:e.mode==='delta'?null:+(+e.val).toFixed(2),DESPL_M:e.mode==='delta'?+(+e.val).toFixed(2):null,TRANSIC_M:e.w,CORTE_M3:Math.round(e.vol?.cut||0),RELLENO_M3:Math.round(e.vol?.fill||0),AREA_M2:Math.round(e.vol?.area||0)},geometry:{type:'Polygon',coordinates:[r]}};});
+  addLayer({name:'Zonas de movimiento de tierras',features:feats,crs:'EPSG:4326'});toast(feats.length+' zona(s) añadidas como capa','ok');}
+/* ---- enganche con el visor ---- */
+function terrEnter(){if(typeof EARTH!=='undefined'&&EARTH.on&&typeof earthToggle==='function'){earthToggle();toast('Cambié a modo Modelado para editar el terreno','ok');}TE.st=TE.cur?'edit':'idle';if(typeof GE!=='undefined'&&GE.panel&&typeof geTab==='function'){GE.open=true;geTab('herr');}terrHint();terrPanel();terrContours();if(TE.cur)terrCardBuild();}
+function terrLeave(){if(TE.cur)terrCommit();TE.st='idle';TE.pts=[];if(TE.grp){V3.scene&&V3.scene.remove(TE.grp);TE.grp=null;}if(TE.card){TE.card.remove();TE.card=null;}if(TE.handle){V3.scene&&V3.scene.remove(TE.handle.g);TE.handle=null;}if(TE.ov){V3.scene&&V3.scene.remove(TE.ov);TE.ov=null;}V3.dirty=true;}
+{const _vp=v3panel;v3panel=function(){if(V3.tool==='terr'){terrPanel();return;}_vp();};
+ const _vt=v3tool;v3tool=function(k){if(V3.tool==='terr'&&k!=='terr')terrLeave();_vt(k);if(k==='terr'){terrEnter();}};
+ const _vc2=v3cam;v3cam=function(){_vc2();if(V3.tool==='terr'&&TE.handle){const s=Math.max(1,V3.cam.d*.03);TE.handle.g.scale.setScalar(s/TE.handle.s);const c=terrCenter();if(c)TE.handle.g.position.set(c.x,c.y+s*2.2,c.z);terrCardPos();}};
+ const _tl=v3terrainLoad;v3terrainLoad=async function(){const before=T3.H;await _tl.apply(this,arguments);
+   if(T3.H&&T3.H!==before){T3.H0=Float32Array.from(T3.H);if(TE.edits.length){terrApply();terrMesh();v3buildAll();}if(V3.tool==='terr'||TE.cont&&V3.tool==='terr')terrContours();if(V3.tool==='terr')terrPanel();}else if(!T3.H)T3.H0=null;};
+ const _cl=v3close;v3close=function(){TE.cur=null;TE.st='idle';TE.pts=[];TE.card=null;TE.handle=null;TE.grp=null;TE.ov=null;TE.cg=null;T3.H0=null;_cl();};
+ const _vk=v3key;v3key=function(e){if(V3.open&&V3.tool==='terr'&&(e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();terrUndo();return;}if(V3.open&&V3.tool==='terr'&&e.key==='Enter'&&TE.st==='draw'){terrClose();return;}if(V3.open&&V3.tool==='terr'&&e.key==='Enter'&&TE.cur&&!/INPUT/.test(document.activeElement.tagName)){terrCommit();return;}if(V3.open&&V3.tool==='terr'&&e.key==='Escape'){terrCancel();return;}_vk(e);};}
 
 /* =====================================================================
    Guardar como PROYECTO DE QGIS (.qgz): capas en GeoJSON (WGS84) +
