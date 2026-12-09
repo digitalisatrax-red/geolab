@@ -1360,6 +1360,12 @@ body.locked>*:not(#authgate){visibility:hidden!important}
 .terrcard .tc-b{width:34px;height:34px;border-radius:8px;border:0;background:#2d6cdf;color:#fff;font-size:14px}
 .terrcard .tc-u{font-size:12px;color:#555}
 
+/* menú rápido (lápiz / dedo) */
+.mcxbtn{position:fixed;right:14px;bottom:110px;z-index:640;width:46px;height:46px;border-radius:23px;border:0;background:rgba(255,255,255,.96);color:#1c1c1e;font-size:22px;box-shadow:0 3px 14px rgba(0,0,0,.3);touch-action:manipulation}
+.mcxbtn.on{background:#2d6cdf;color:#fff}
+.tbtn.more{font-size:16px;min-width:30px;min-height:28px;padding:0 6px;line-height:1}
+.trow:not(:hover) .tbtn.more{opacity:.75}
+
 </style>
 </head>
 <body>
@@ -6440,7 +6446,7 @@ function renderLayers(){
       el('span',{class:'tw',onclick:e=>{e.stopPropagation();if(leg){l.collapsed=!l.collapsed;renderLayers();}},html:leg?ic(open?'chevD':'chevR',12):''}),
       (()=>{const c=el('input',{type:'checkbox',class:'tcb',checked:l.visible});c.addEventListener('click',e=>e.stopPropagation());c.addEventListener('change',()=>setVisible(l,c.checked));return c;})(),
       swatchEl(l),el('span',{class:'tt'},l.name),l.sel.size?el('span',{class:'tsel',title:'Objetos seleccionados'},String(l.sel.size)):null,
-      ...(l.gt==='none'?[]:[el('button',{class:'tbtn'+(l.sym.label.on?' on':''),title:'Etiquetas',onclick:e=>{e.stopPropagation();lbToggle(l);}},'Aa'),el('button',{class:'tbtn'+((l.opacity??1)<1?' on':''),title:'Opacidad de la capa',onclick:e=>{e.stopPropagation();layerOpacityDlg(l);}},'%')]));
+      ...(l.gt==='none'?[]:[el('button',{class:'tbtn'+(l.sym.label.on?' on':''),title:'Etiquetas',onclick:e=>{e.stopPropagation();lbToggle(l);}},'Aa'),el('button',{class:'tbtn'+((l.opacity??1)<1?' on':''),title:'Opacidad de la capa',onclick:e=>{e.stopPropagation();layerOpacityDlg(l);}},'%')]),el('button',{class:'tbtn more',title:'Más opciones (menú rápido)',onclick:e=>{e.stopPropagation();if(l!==S.active)setActive(l);layerMenu(l,e.currentTarget);}},'⋯'));
     row.addEventListener('click',()=>{const n=Date.now();if(LAYTAP.id===l.id&&n-LAYTAP.t<450){LAYTAP.id=null;setActive(l);openProps(l);return;}LAYTAP={id:l.id,t:n};if(l!==S.active)setActive(l);});
     row.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();if(l!==S.active)setActive(l);layerMenu(l,{getBoundingClientRect:()=>({left:e.clientX,right:e.clientX,top:e.clientY,bottom:e.clientY})});});
     row.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;press=setTimeout(()=>{press=null;layerMenu(l,{getBoundingClientRect:()=>({left:e.clientX,right:e.clientX,top:e.clientY,bottom:e.clientY})});},520);});
@@ -6448,7 +6454,7 @@ function renderLayers(){
     tree.append(row);
     if(leg&&open)for(const it of leg)tree.append(el('div',{class:'trow leaf legend'+(l.visible?'':' off')},el('span',{class:'tw'}),el('span',{class:'tw'}),legendSw(l.gt==='none'?'polygon':l.gt,it.color,it.color,.9),el('span',{class:'tt'},it.label)));}
   if(S.overlays.length){tree.append(el('div',{class:'trow sec'},'Capas web'));
-    for(const o of [...S.overlays].reverse()){let press=null;const row=el('div',{class:'trow lay'+(o.visible?'':' off')},el('span',{class:'tw'}),(()=>{const c=el('input',{type:'checkbox',class:'tcb',checked:o.visible});c.addEventListener('click',e=>e.stopPropagation());c.addEventListener('change',()=>setOvVisible(o,c.checked));return c;})(),el('span',{class:'lyi',style:'color:#3a6fd8',html:ic(o.kind==='wms'?'globe':'map',15)}),el('span',{class:'tt'},o.name));
+    for(const o of [...S.overlays].reverse()){let press=null;const row=el('div',{class:'trow lay'+(o.visible?'':' off')},el('span',{class:'tw'}),(()=>{const c=el('input',{type:'checkbox',class:'tcb',checked:o.visible});c.addEventListener('click',e=>e.stopPropagation());c.addEventListener('change',()=>setOvVisible(o,c.checked));return c;})(),el('span',{class:'lyi',style:'color:#3a6fd8',html:ic(o.kind==='wms'?'globe':'map',15)}),el('span',{class:'tt'},o.name),el('button',{class:'tbtn more',title:'Más opciones (menú rápido)',onclick:e=>{e.stopPropagation();overlayMenu(o,e.currentTarget);}},'⋯'));
       let lt=0;row.addEventListener('click',()=>{const n=Date.now();if(n-lt<450){lt=0;overlayMenu(o,row);}lt=n;});
       const at={getBoundingClientRect:()=>row.getBoundingClientRect()};row.addEventListener('contextmenu',e=>{e.preventDefault();overlayMenu(o,{getBoundingClientRect:()=>({left:e.clientX,right:e.clientX,top:e.clientY,bottom:e.clientY})});});
       row.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;press=setTimeout(()=>{press=null;overlayMenu(o,{getBoundingClientRect:()=>({left:e.clientX,right:e.clientX,top:e.clientY,bottom:e.clientY})});},520);});['pointerup','pointermove','pointercancel'].forEach(t=>row.addEventListener(t,()=>{if(press){clearTimeout(press);press=null;}}));tree.append(row);}}
@@ -9017,6 +9023,9 @@ function treeMenuItems(row){
   return null;}
 function treeCtx(e){const row=e.target.closest&&e.target.closest('#dockBrowser .trow');if(!row)return;const it=treeMenuItems(row);if(!it)return;e.preventDefault();e.stopPropagation();popMenu({getBoundingClientRect:()=>({left:e.clientX,right:e.clientX,top:e.clientY,bottom:e.clientY})},it.filter(Boolean));}
 document.addEventListener('contextmenu',treeCtx,true);
+/* botón ⋯ en cada fila del Explorador (para usarlo con el Apple Pencil o el dedo, sin clic derecho) */
+{const _rb2=renderBrowser;renderBrowser=function(){_rb2();$$('#dockBrowser .trow').forEach(r=>{if(r.querySelector('.more'))return;const d=r.dataset;if(!(d.coL||d.coG||d.coS!==undefined||d.co||d.node))return;
+  r.append(el('button',{class:'tbtn more',title:'Más opciones (menú rápido)',onclick:e=>{e.stopPropagation();const it=treeMenuItems(r);if(it)popMenu(e.currentTarget,it.filter(Boolean),{align:'right'});}},'⋯'));});};}
 /* iPad: mantener pulsado ~0,5 s abre el mismo menú */
 {let tm=0,sx=0,sy=0,fired=0;const clr=()=>{clearTimeout(tm);tm=0;};
  document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||!e.target.closest||!e.target.closest('#dockBrowser .trow'))return;sx=e.clientX;sy=e.clientY;fired=0;clr();tm=setTimeout(()=>{fired=1;treeCtx({target:e.target,clientX:sx,clientY:sy,preventDefault(){},stopPropagation(){}});},550);},true);
@@ -10534,13 +10543,22 @@ function mcxInit(){
   if(typeof map==='undefined'||!map||MCX.on)return;MCX.on=1;const c=map.getContainer();
   c.addEventListener('contextmenu',e=>{if(e.target.closest('.leaflet-control,.ident,#floatbar,.zbar'))return;e.preventDefault();e.stopPropagation();const r=c.getBoundingClientRect();const ll=map.containerPointToLatLng([e.clientX-r.left,e.clientY-r.top]);mcxOpen(ll,{x:e.clientX,y:e.clientY});},true);
   const clr=()=>{clearTimeout(MCX.t);MCX.t=0;};
-  c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||e.isPrimary===false||e.target.closest('.leaflet-control,.ident,#floatbar,.zbar'))return;MCX.sx=e.clientX;MCX.sy=e.clientY;MCX.fired=0;clr();
+  c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||MCX.arm||e.isPrimary===false||e.target.closest('.leaflet-control,.ident,#floatbar,.zbar'))return;MCX.sx=e.clientX;MCX.sy=e.clientY;MCX.fired=0;clr();
     MCX.t=setTimeout(()=>{MCX.fired=1;const r=c.getBoundingClientRect();mcxOpen(map.containerPointToLatLng([MCX.sx-r.left,MCX.sy-r.top]),{x:MCX.sx,y:MCX.sy});},600);},true);
-  c.addEventListener('pointermove',e=>{if(MCX.t&&Math.hypot(e.clientX-MCX.sx,e.clientY-MCX.sy)>8)clr();},true);
+  c.addEventListener('pointermove',e=>{if(MCX.t&&Math.hypot(e.clientX-MCX.sx,e.clientY-MCX.sy)>12)clr();},true);
   ['pointerup','pointercancel'].forEach(t=>c.addEventListener(t,clr,true));
   c.addEventListener('touchstart',e=>{if(e.touches.length>1)clr();},{passive:true,capture:true});
   c.addEventListener('click',e=>{if(MCX.fired){MCX.fired=0;e.stopPropagation();e.preventDefault();}},true);}
-setTimeout(mcxInit,600);
+/* botón flotante «☰ Menú»: lo tocas con el lápiz y luego tocas el punto del mapa (equivale al clic derecho) */
+function mcxButton(){if(document.getElementById('mcxBtn'))return;
+  const b=el('button',{id:'mcxBtn',class:'mcxbtn',title:'Menú rápido: toca aquí y luego toca el mapa',onclick:()=>mcxArm(!MCX.arm)},'☰');document.body.append(b);
+  const c=map.getContainer();
+  const hit=e=>{if(!MCX.arm)return;if(e.target.closest('.leaflet-control,.ident,#floatbar,.zbar,#mcxBtn'))return;e.preventDefault();e.stopPropagation();
+    if(e.type==='click'){const r=c.getBoundingClientRect();mcxArm(false);mcxOpen(map.containerPointToLatLng([e.clientX-r.left,e.clientY-r.top]),{x:e.clientX,y:e.clientY});}};
+  ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'].forEach(t=>c.addEventListener(t,hit,true));}
+function mcxArm(on){MCX.arm=!!on;const b=document.getElementById('mcxBtn');if(b)b.classList.toggle('on',MCX.arm);const c=map&&map.getContainer();if(c)c.style.cursor=MCX.arm?'help':'';
+  if(MCX.arm)toast('Toca el punto del mapa donde quieres el menú','ok');}
+setTimeout(()=>{mcxInit();try{mcxButton();}catch(e){}},600);
 
 /* =====================================================================
    Pantalla de acceso animada: la Tierra vista desde el espacio.
