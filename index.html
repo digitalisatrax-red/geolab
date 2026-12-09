@@ -1339,6 +1339,20 @@ body.locked>*:not(#authgate){visibility:hidden!important}
 .earth-hud{font:500 11.5px ui-monospace,Menlo,monospace;color:#e6f0ff;white-space:nowrap}
 .earth-on .ge-tools{display:none}
 @media (max-width:1100px){.earth-tools{left:72px;right:auto;top:66px;max-width:calc(100% - 150px);justify-content:flex-start}}
+/* ===== zonas, selección y conexiones ===== */
+.zbar{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:9000;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:94vw;padding:8px 12px;border-radius:14px;background:rgba(20,28,45,.92);color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.35);backdrop-filter:blur(10px)}
+.zbar .zb-t{font-size:13px;font-weight:600;margin-right:4px}
+.zbar .btn{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.25)}
+.zbar .btn.primary{background:#e5532d;border-color:#e5532d}
+.zopt{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:10px 12px;border:1.5px solid var(--line,#d9dee7);border-radius:12px;background:var(--bg2,#fff);margin-bottom:6px;cursor:pointer;color:inherit;font:inherit}
+.zopt.on{border-color:#e5532d;background:rgba(229,83,45,.08)}
+.zopt .zi{font-size:22px;width:30px;text-align:center}
+.zopt b{display:block;font-size:13.5px}.zopt small{display:block;color:var(--text2,#667);font-size:12px;margin-top:1px}
+.zl{max-height:300px;overflow:auto;border:1px solid var(--line,#d9dee7);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:2px}
+.zl label.inl{padding:5px 2px;gap:8px;border-bottom:1px solid rgba(128,128,128,.12)}
+.zcount{font-size:12.5px;color:var(--text2,#556);padding:4px 0}
+.cn-r{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid rgba(128,128,128,.15);font-size:13px}
+.cn-s{font-weight:600;white-space:nowrap}.cn-s.ok{color:#1d8a4a}.cn-s.bad{color:#d0453a}
 
 </style>
 </head>
@@ -6332,7 +6346,7 @@ function setTheme(n){document.documentElement.dataset.theme=n;try{localStorage.s
 function aboutDlg(){sheet({title:'Acerca de GeoLab',width:440,body:el('div',{style:'text-align:center;padding:6px 8px 10px'},el('div',{class:'about-ic',html:ic('layers',40)}),el('h3',{style:'margin:8px 0 2px'},'GeoLab'),el('div',{class:'muted'},'SIG vectorial ligero con interfaz tipo QGIS para macOS e iPadOS'),el('p',{style:'font-size:12.5px'},'Abre y exporta GeoJSON, Shapefile, KML/KMZ y CSV · SRC del proyecto y de capa (CTM12 · EPSG:9377) · tabla de atributos · simbología · caja de herramientas de procesos · asistente Gea.'),el('p',{class:'muted',style:'font-size:11.5px'},'Hecho con Leaflet, Turf.js, proj4js y JSZip. Todo se procesa en tu dispositivo. No es un producto de QGIS.'))});}
 const MENUS=[
  ['Proyecto',()=>[{label:'Nuevo',icon:'newproj',k:'⌘N',cb:newProject},{label:'Abrir…',icon:'folder',k:'⌘O',cb:()=>$('#fileIn').click()},{label:'Guardar como proyecto de QGIS (.qgz)…',icon:'save',cb:saveQgz},{label:'Exportar todas las capas (Shapefile .zip)…',icon:'download',cb:saveAllShp},{label:'Abrir proyecto de QGIS (.qgz / .qgs)…',icon:'layers',cb:pickQgisProject},{label:'Abrir datos de ejemplo',icon:'sparkles',cb:loadSample},{label:'Google Drive',icon:'drive',sub:driveMenuItems()},{sep:1},
-   {label:'Guardar proyecto (.geolab)',icon:'save',k:'⌘S',cb:saveProject},{label:'Guardar como JSON legible (.geolab.json)',icon:'save',cb:saveProjectJson},{sep:1},{label:'Composiciones de mapa',icon:'layout',sub:compMenuItems()},{label:'Subir a Felt…',icon:'felt',cb:openFelt},{label:'Traer desde Felt…',icon:'felt',cb:openFeltImport},{label:'Ajustes de conexión con Felt…',icon:'felt',cb:openFeltSettings},{label:'Servicios ArcGIS REST…',icon:'globe',cb:openArcgis},{label:'Descargar OpenStreetMap…',icon:'globe',cb:openOsm},{label:'Visor 3D · sketch…',icon:'cube',cb:openViewer3D},{sep:1},{label:'Guardar capa como…',icon:'download',cb:()=>needLayer()&&openExportDialog()},{label:'Exportar mapa como imagen…',icon:'image',cb:openMapExport},{sep:1},{label:'Propiedades…',icon:'gear',k:'⇧⌘P',cb:projectProps}]],
+   {label:'Guardar proyecto (.geolab)',icon:'save',k:'⌘S',cb:saveProject},{label:'Guardar como JSON legible (.geolab.json)',icon:'save',cb:saveProjectJson},{sep:1},{label:'Composiciones de mapa',icon:'layout',sub:compMenuItems()},{label:'Subir a Felt…',icon:'felt',cb:openFelt},{label:'Traer desde Felt…',icon:'felt',cb:openFeltImport},{label:'Ajustes de conexión con Felt…',icon:'felt',cb:openFeltSettings},{label:'Servicios ArcGIS REST…',icon:'globe',cb:openArcgis},{label:'Descargar OpenStreetMap…',icon:'globe',cb:openOsm},{label:'Colombia: cartografía base y catastro…',icon:'globe',cb:openColombia},{label:'Mapa base de una zona (imagen)…',icon:'download',cb:()=>openRasterDl()},{label:'Probar conexiones…',icon:'globe',cb:openConnTest},{label:'Visor 3D · sketch…',icon:'cube',cb:openViewer3D},{sep:1},{label:'Guardar capa como…',icon:'download',cb:()=>needLayer()&&openExportDialog()},{label:'Exportar mapa como imagen…',icon:'image',cb:openMapExport},{sep:1},{label:'Propiedades…',icon:'gear',k:'⇧⌘P',cb:projectProps}]],
  ['Editar',()=>[{label:'Seleccionar todos los objetos',icon:'selall',cb:()=>needLayer()&&setSelection(S.active,S.active.fc.features.map(f=>f._fid))},{label:'Deseleccionar todo',icon:'deselect',k:'⇧⌘A',cb:()=>needLayer()&&setSelection(S.active,[])},
    {label:'Invertir selección',icon:'inv',cb:()=>needLayer()&&setSelection(S.active,S.active.fc.features.filter(f=>!S.active.sel.has(f._fid)).map(f=>f._fid))},{label:'Seleccionar por expresión…',icon:'selexpr',k:'⌘F3',cb:()=>needLayer()&&openAlgDialog(algById('selexpr'),{input:S.active})},{sep:1},
    {label:'Eliminar objetos seleccionados',icon:'trash',cb:()=>needLayer()&&deleteSelected(S.active)},{label:'Duplicar capa',icon:'copy',cb:()=>needLayer()&&dupLayer(S.active)}]],
@@ -6346,7 +6360,7 @@ const MENUS=[
    {label:'Guardar como…',icon:'download',cb:()=>needLayer()&&openExportDialog(S.active)},{label:'Duplicar capa',icon:'copy',cb:()=>needLayer()&&dupLayer(S.active)},{label:'Renombrar capa…',icon:'edit',cb:()=>needLayer()&&renameLayer(S.active)},{label:'Quitar capa',icon:'trash',danger:true,cb:()=>needLayer()&&removeLayer(S.active)},{sep:1},
    {label:'Asignar SRC a la capa…',icon:'crs',cb:()=>needLayer()&&layerCrsPick(S.active)},{label:'Etiquetado',icon:'lab',cb:()=>needLayer()&&openProps(S.active,'lab')}]],
  ['Configuración',()=>[{label:'Conexión con Felt…',icon:'felt',cb:openFeltSettings},{label:'Propiedades del proyecto – SRC…',icon:'crs',cb:projectProps},{label:'Cambiar SRC del proyecto a CTM12 (EPSG:9377)',icon:'crs',cb:()=>setProjectCrs('EPSG:9377')},{sep:1},{label:'Asistente Gea: clave de la API de Claude…',icon:'chat',cb:()=>apiSettings()},{label:'Aspecto oscuro',icon:'moon',check:document.documentElement.dataset.theme==='dark',cb:()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}]],
- ['Complementos',()=>[{label:'Visor 3D · sketch…',icon:'cube',cb:openViewer3D},{label:'Dashboard de una capa…',icon:'dash',cb:()=>openDash()},{label:'Nota: texto, cuadro, imagen o globo…',icon:'pencil',cb:e=>noteMenu(document.body,'map')},{label:'Popup de la capa activa…',icon:'layers',cb:()=>layerPopupDlg()},{label:'Guardar proyecto para QGIS (.qgz)',icon:'save',cb:saveQgz},{label:'Word / Excel / PowerPoint → mapa…',icon:'upload',cb:()=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.docx,.xlsx,.xlsm,.pptx';i.onchange=()=>i.files.length&&openDocImport(i.files);i.click();}},{label:'Google Earth Engine…',icon:'earth',cb:openGee},{label:'Capas de Corpocaldas…',icon:'globe',cb:()=>corpoSearch()},{label:'Lápiz (Apple Pencil)',icon:'pencil',cb:()=>setTool('pencil')},{label:'Servicios ArcGIS REST…',icon:'globe',cb:openArcgis},{label:'Descargar OpenStreetMap…',icon:'globe',cb:openOsm},{label:'Subir a Felt…',icon:'felt',cb:openFelt},{label:'Compositor de mapas',icon:'layout',cb:()=>openComposer()},{sep:1},{label:'Gea · asistente de IA',icon:'sparkles',cb:()=>toggleChat()},{label:'Cargar datos de ejemplo',icon:'layers',cb:loadSample}]],
+ ['Complementos',()=>[{label:'Visor 3D · sketch…',icon:'cube',cb:openViewer3D},{label:'Dashboard de una capa…',icon:'dash',cb:()=>openDash()},{label:'Nota: texto, cuadro, imagen o globo…',icon:'pencil',cb:e=>noteMenu(document.body,'map')},{label:'Popup de la capa activa…',icon:'layers',cb:()=>layerPopupDlg()},{label:'Guardar proyecto para QGIS (.qgz)',icon:'save',cb:saveQgz},{label:'Word / Excel / PowerPoint → mapa…',icon:'upload',cb:()=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.docx,.xlsx,.xlsm,.pptx';i.onchange=()=>i.files.length&&openDocImport(i.files);i.click();}},{label:'Google Earth Engine…',icon:'earth',cb:openGee},{label:'Capas de Corpocaldas…',icon:'globe',cb:()=>corpoSearch()},{label:'Lápiz (Apple Pencil)',icon:'pencil',cb:()=>setTool('pencil')},{label:'Servicios ArcGIS REST…',icon:'globe',cb:openArcgis},{label:'Descargar OpenStreetMap…',icon:'globe',cb:openOsm},{label:'Colombia: cartografía base y catastro…',icon:'globe',cb:openColombia},{label:'Mapa base de una zona (imagen)…',icon:'download',cb:()=>openRasterDl()},{label:'Probar conexiones…',icon:'globe',cb:openConnTest},{label:'Subir a Felt…',icon:'felt',cb:openFelt},{label:'Compositor de mapas',icon:'layout',cb:()=>openComposer()},{sep:1},{label:'Gea · asistente de IA',icon:'sparkles',cb:()=>toggleChat()},{label:'Cargar datos de ejemplo',icon:'layers',cb:loadSample}]],
  ['Vectorial',()=>{const g=[],seen={};for(const a of ALGS){if(!seen[a.group]){seen[a.group]={label:a.group,icon:'bolt',sub:[]};g.push(seen[a.group]);}seen[a.group].sub.push(menuAlg(a));}return g;}],
  ['Procesos',()=>[{label:'Modelador de procesos…',icon:'model',k:'⌘M',cb:()=>mbOpen()},{label:'Crear modelo con IA…',icon:'sparkles',cb:()=>{mbOpen();setTimeout(()=>$('#mbprompt')?.focus(),80);}},{label:'Modelos guardados',icon:'model',sub:[...Object.values(mbSaved()).map(m=>({label:m.name,cb:()=>mbOpen(JSON.parse(JSON.stringify(m)))})),...(Object.keys(mbSaved()).length?[{sep:1}]:[]),{label:'Plantillas',sub:MB_TEMPLATES.map(m=>({label:m.name,cb:()=>mbOpen(JSON.parse(JSON.stringify(m)))}))}]},{sep:1},{label:'Caja de herramientas',icon:'gear',k:'⌘⌥T',check:panelOn('tools'),cb:()=>togglePanel('tools')},{label:'Buscar algoritmo…',icon:'search',cb:()=>{togglePanel('tools',true);setTimeout(()=>$('#toolSearch')?.focus(),60);}}]],
  ['Ayuda',()=>[{label:'Instalar en el iPad y Drive…',icon:'drive',cb:installGuide},{label:'Ayuda y atajos',icon:'help',cb:showHelp},{label:'Acerca de GeoLab',icon:'info',cb:aboutDlg}]]
@@ -6362,7 +6376,7 @@ function layerCrsPick(l){openCrsPicker({title:'Asignar SRC a la capa',current:l.
 function renderToolbars(){
   const tb=$('#toolbars');tb.innerHTML='';const g=(...b)=>el('div',{class:'qg'},...b),sep=()=>el('i',{class:'qs'});
   tb.append(
-    g(Q('newproj','Nuevo proyecto',newProject,{color:'#6b7280'}),Q('folder','Abrir…',()=>$('#fileIn').click(),{color:'#d89b1b'}),Q('save','Guardar proyecto (.geolab)',saveProject,{color:'#4b6cb7'}),Q('layout','Composiciones de mapa',()=>openComposer(),{color:'#8a4fd8'}),Q('felt','Subir a Felt',openFelt,{color:'#e5532d'}),Q('cube','Visor 3D · sketch',openViewer3D,{color:'#2e9d4f'}),Q('globe','Servicios ArcGIS REST',openArcgis,{color:'#3c7dd9'}),Q('osm','Descargar OpenStreetMap',openOsm,{color:'#7ebc6f'}),Q('drive','Google Drive',e=>popMenu(e.currentTarget,driveMenuItems()),{color:'#1a73e8'})),sep(),
+    g(Q('newproj','Nuevo proyecto',newProject,{color:'#6b7280'}),Q('folder','Abrir…',()=>$('#fileIn').click(),{color:'#d89b1b'}),Q('save','Guardar proyecto (.geolab)',saveProject,{color:'#4b6cb7'}),Q('layout','Composiciones de mapa',()=>openComposer(),{color:'#8a4fd8'}),Q('felt','Subir a Felt',openFelt,{color:'#e5532d'}),Q('cube','Visor 3D · sketch',openViewer3D,{color:'#2e9d4f'}),Q('globe','Servicios ArcGIS REST',openArcgis,{color:'#3c7dd9'}),Q('osm','Descargar OpenStreetMap',openOsm,{color:'#7ebc6f'}),Q('globe','Colombia: cartografía base y catastro',openColombia,{color:'#d4a017'}),Q('drive','Google Drive',e=>popMenu(e.currentTarget,driveMenuItems()),{color:'#1a73e8'})),sep(),
     g(Q('hand','Desplazar mapa',()=>setTool('pan'),{color:'#9a6b3a',tool:'pan'}),Q('zoombox','Zoom a ventana (arrastra un rectángulo)',()=>setTool('zoombox'),{color:'#3c7dd9',tool:'zoombox'}),Q('zoomin','Acercar',()=>map.zoomIn(),{color:'#3c7dd9'}),Q('zoomout','Alejar',()=>map.zoomOut(),{color:'#3c7dd9'}),
       Q('zoomfull','Zoom a todo',zoomAll,{color:'#2e9d4f'}),Q('zoomsel','Zoom a la selección',()=>needLayer()&&zoomLayer(S.active,false,true),{color:'#3c7dd9'}),Q('zoomlayer','Zoom a la capa',()=>needLayer()&&zoomLayer(S.active),{color:'#3c7dd9'})),sep(),
     g(Q('ident','Identificar objetos',()=>setTool('ident'),{color:'#3a6fd8',tool:'ident'}),Q('select','Seleccionar objetos',()=>setTool('select'),{color:'#c9a400',tool:'select'}),Q('deselect','Deseleccionar todo',()=>needLayer()&&setSelection(S.active,[]),{color:'#c9a400'}),
@@ -6390,7 +6404,7 @@ function renderBrowser(){
   node('svc','globe','Servicios web',[leaf('star','Catálogo en línea (Colombia y mundo)…',()=>openDSM('cat'),'#d4a017'),leaf('layers','ArcGIS REST…',()=>openDSM('arc'),'#3a6fd8'),leaf('globe','Google Earth Engine…',openGee,'#1a8f5a'),leaf('search','Capas de Corpocaldas…',corpoSearch,'#2e9d4f'),leaf('map','WMS…',()=>openDSM('wms'),'#3a6fd8'),leaf('src','GeoJSON por URL…',()=>openDSM('gj'),'#6b7280')],'#3a6fd8');
   node('gdrive','drive','Google Drive',[leaf('folder','Abrir desde Drive…',()=>DRV.cid?driveOpenDialog():driveSettings(),'#1a73e8'),leaf('gear','Configurar conexión…',driveSettings,'#6b7280')],'#1a73e8');
   node('home','home','Carpeta de inicio',[leaf('src','GeoJSON · Shapefile .zip · KML · KMZ · CSV',()=>$('#fileIn').click(),'#6b7280')]);
-  node('proj','drive','Proyecto',[leaf('save','Guardar proyecto (.geolab)',saveProject,'#4b6cb7'),leaf('layout','Composiciones de mapa…',()=>openComposer(),'#8a4fd8'),leaf('felt','Subir a Felt…',openFelt,'#e5532d'),leaf('felt','Traer desde Felt…',openFeltImport,'#e5532d'),leaf('felt','Ajustes de Felt…',openFeltSettings,'#e5532d'),leaf('cube','Visor 3D · sketch…',openViewer3D,'#2e9d4f'),leaf('dash','Dashboard de una capa…',()=>openDash(),'#e5532d'),leaf('globe','Servicios ArcGIS REST…',openArcgis,'#3c7dd9'),leaf('osm','Descargar OpenStreetMap…',openOsm,'#7ebc6f'),leaf('crs',`SRC del proyecto: ${crsInfo(S.projCrs).short}`,()=>openCrsPicker({title:'SRC del proyecto',current:S.projCrs,onPick:c=>setProjectCrs(c)}),'#3a6fd8')]);
+  node('proj','drive','Proyecto',[leaf('save','Guardar proyecto (.geolab)',saveProject,'#4b6cb7'),leaf('layout','Composiciones de mapa…',()=>openComposer(),'#8a4fd8'),leaf('felt','Subir a Felt…',openFelt,'#e5532d'),leaf('felt','Traer desde Felt…',openFeltImport,'#e5532d'),leaf('felt','Ajustes de Felt…',openFeltSettings,'#e5532d'),leaf('cube','Visor 3D · sketch…',openViewer3D,'#2e9d4f'),leaf('dash','Dashboard de una capa…',()=>openDash(),'#e5532d'),leaf('globe','Servicios ArcGIS REST…',openArcgis,'#3c7dd9'),leaf('osm','Descargar OpenStreetMap…',openOsm,'#7ebc6f'),leaf('globe','Colombia: cartografía base y catastro…',openColombia,'#d4a017'),leaf('download','Mapa base de una zona (imagen)…',()=>openRasterDl(),'#3c7dd9'),leaf('globe','Probar conexiones…',openConnTest,'#6b7280'),leaf('crs',`SRC del proyecto: ${crsInfo(S.projCrs).short}`,()=>openCrsPicker({title:'SRC del proyecto',current:S.projCrs,onPick:c=>setProjectCrs(c)}),'#3a6fd8')]);
   d.append(tree);}
 function legendSw(kind,fill,stroke,op){if(kind==='line')return el('i',{class:'lg ln',style:`background:${stroke||fill}`});if(kind==='point')return el('i',{class:'lg pt',style:`background:${fill};border-color:${stroke||fill}`});
   const a=Math.round((op??1)*255).toString(16).padStart(2,'0');return el('i',{class:'lg pg',style:`background:${fill}${a};border-color:${stroke||fill}`});}
@@ -6398,7 +6412,7 @@ function swatchEl(l){const s=l.sym;if(l.gt==='none')return el('span',{class:'lyi
 function legendItems(l){const s=l.sym;if(s.type==='cat'&&s.cat.items.length)return s.cat.items.filter(i=>i.on!==false).map(i=>({color:i.color,label:i.label}));if(s.type==='grad'&&s.grad.items.length)return s.grad.items.map(i=>({color:i.color,label:i.label}));return null;}
 function layerMenu(l,anchor){popMenu(anchor,[
   {label:'Acercar a la capa',icon:'zoomlayer',cb:()=>zoomLayer(l),disabled:l.gt==='none'},{label:'Abrir tabla de atributos',icon:'table',k:'F6',cb:()=>{setActive(l);openTable(l);}},{sep:1},
-  {label:'Exportar',icon:'download',sub:[{label:'Guardar objetos como…',cb:()=>openExportDialog(l)},{label:'Guardar objetos seleccionados como…',disabled:!l.sel.size,cb:()=>openExportDialog(l,{onlySel:true})}]},{label:'Opacidad de la capa…',icon:'palette',cb:()=>layerOpacityDlg(l)},{label:l.sym.label.on?'Ocultar etiquetas':'Mostrar etiquetas',icon:'lab',disabled:l.gt==='none',cb:()=>{const lb=l.sym.label;lb.on=!lb.on;if(lb.on&&!lb.field)lb.field=fieldsOf(l).find(f=>/nom|name|id/i.test(f))||fieldsOf(l)[0]||'';refreshLabels();try{v3labelsBuild();}catch(e){}if(PROP&&PROP.win)renderInspector();}},{label:'Estilo de etiquetas…',icon:'lab',disabled:l.gt==='none',cb:()=>{setActive(l);openProps(l);PROP.tab='lab';renderInspector();}},{label:'Duplicar capa',icon:'copy',cb:()=>dupLayer(l)},{label:'Renombrar capa…',icon:'edit',cb:()=>renameLayer(l)},
+  {label:'Exportar',icon:'download',sub:[{label:'Guardar objetos como…',cb:()=>openExportDialog(l)},{label:'Guardar objetos seleccionados como…',disabled:!l.sel.size,cb:()=>openExportDialog(l,{onlySel:true})}]},{label:'Selección y zonas de descarga…',icon:'select',disabled:l.gt==='none',cb:()=>setTimeout(()=>selectionMenu(l,document.body),40)},{label:'Opacidad de la capa…',icon:'palette',cb:()=>layerOpacityDlg(l)},{label:l.sym.label.on?'Ocultar etiquetas':'Mostrar etiquetas',icon:'lab',disabled:l.gt==='none',cb:()=>{const lb=l.sym.label;lb.on=!lb.on;if(lb.on&&!lb.field)lb.field=fieldsOf(l).find(f=>/nom|name|id/i.test(f))||fieldsOf(l)[0]||'';refreshLabels();try{v3labelsBuild();}catch(e){}if(PROP&&PROP.win)renderInspector();}},{label:'Estilo de etiquetas…',icon:'lab',disabled:l.gt==='none',cb:()=>{setActive(l);openProps(l);PROP.tab='lab';renderInspector();}},{label:'Duplicar capa',icon:'copy',cb:()=>dupLayer(l)},{label:'Renombrar capa…',icon:'edit',cb:()=>renameLayer(l)},
   {label:'Asignar SRC a la capa…',icon:'crs',k:crsInfo(l.crs)?.short,cb:()=>layerCrsPick(l)},{sep:1},{label:'Mover arriba',icon:'up',cb:()=>moveLayer(l,-1)},{label:'Mover abajo',icon:'chevD',cb:()=>moveLayer(l,1)},{sep:1},
   {label:'Quitar capa…',icon:'trash',danger:true,cb:()=>confirmSheet('Quitar capa',`¿Quitar «${l.name}» del proyecto?`,()=>removeLayer(l),'Quitar')},{label:'Propiedades…',icon:'gear',cb:()=>{setActive(l);openProps(l);}}],{});}
 function moveLayer(l,d){const i=S.layers.indexOf(l),j=i+d;if(j<0||j>=S.layers.length)return;S.layers.splice(i,1);S.layers.splice(j,0,l);reorderPanes();renderLayers();}
@@ -6508,7 +6522,7 @@ function openBasemaps(){
   draw();
   const op=rangeIn(S.baseOp??1,0.1,1,.05,v=>{S.baseOp=v;baseLayer&&baseLayer.setOpacity(v);});op.style.width='220px';
   const on=switchEl(S.baseOn!==false,v=>{S.baseOn=v;setBasemap(S.basemap);});
-  sheet({title:'Mapa base',width:760,body:el('div',{},el('div',{class:'bm-bar'},el('span',{},'Mostrar mapa base'),on,el('span',{style:'margin-left:18px'},'Opacidad'),op),grid,el('small',{class:'muted',style:'display:block;margin-top:8px'},'Los mapas base se descargan de internet. Si una vista previa no aparece, el servicio está sin conexión o bloqueado en tu red.')),actions:[{label:'Cerrar',primary:true}]});}
+  sheet({title:'Mapa base',width:760,body:el('div',{},el('div',{class:'bm-bar'},el('span',{},'Mostrar mapa base'),on,el('span',{style:'margin-left:18px'},'Opacidad'),op,el('button',{class:'btn sm',style:'margin-left:auto',onclick:()=>openRasterDl()},'⬇ Descargar zona')),grid,el('small',{class:'muted',style:'display:block;margin-top:8px'},'Los mapas base se descargan de internet. Si una vista previa no aparece, el servicio está sin conexión o bloqueado en tu red.')),actions:[{label:'Cerrar',primary:true}]});}
 /* ---------- capas web (XYZ / WMS) ---------- */
 function addOverlay({kind='xyz',name,url,opts={},visible=true,opacity=1,attr='',quiet}){
   const o={id:(S.ovId=(S.ovId||0)+1),kind,name,url,opts,visible,opacity,attr};
@@ -6519,9 +6533,9 @@ function removeOverlay(o){if(o.lf)map.removeLayer(o.lf);S.overlays=S.overlays.fi
 function setOvVisible(o,v){o.visible=v;if(v)o.lf.addTo(map);else map.removeLayer(o.lf);renderLayers();}
 function moveOv(o,d){const i=S.overlays.indexOf(o),j=i+d;if(j<0||j>=S.overlays.length)return;S.overlays.splice(i,1);S.overlays.splice(j,0,o);S.overlays.forEach((x,k)=>x.lf.setZIndex(5+k));renderLayers();}
 function opacityDlg(title,val,cb){const v=el('b',{},Math.round(val*100)+' %');const r=rangeIn(val,0,1,.05,x=>{v.textContent=Math.round(x*100)+' %';cb(x);});r.style.width='100%';sheet({title,width:380,body:el('div',{class:'form'},el('div',{class:'frow'},el('label',{},'Opacidad'),r,v)),actions:[{label:'Cerrar',primary:true}]});}
-function overlayMenu(o,anchor){popMenu(anchor,[{label:'Opacidad…',icon:'eye',cb:()=>opacityDlg('Opacidad — '+o.name,o.opacity,x=>{o.opacity=x;o.lf.setOpacity(x);})},{label:'Mover arriba',icon:'up',cb:()=>moveOv(o,-1)},{label:'Mover abajo',icon:'chevD',cb:()=>moveOv(o,1)},{sep:1},{label:'Quitar capa web',icon:'trash',danger:true,cb:()=>removeOv_(o)}]);}
+function overlayMenu(o,anchor){popMenu(anchor,[{label:'Opacidad…',icon:'eye',cb:()=>opacityDlg('Opacidad — '+o.name,o.opacity,x=>{o.opacity=x;o.lf.setOpacity(x);})},{label:'Cargar solo en una zona…',icon:'select',cb:()=>ovLimit(o)},...(o.zone?[{label:'Quitar límite de zona',icon:'x',cb:()=>ovLimit(o,true)}]:[]),{label:'Descargar imagen de una zona…',icon:'download',cb:()=>{ZN.pending=o.zone||null;openRasterDl();}},{label:'Mover arriba',icon:'up',cb:()=>moveOv(o,-1)},{label:'Mover abajo',icon:'chevD',cb:()=>moveOv(o,1)},{sep:1},{label:'Quitar capa web',icon:'trash',danger:true,cb:()=>removeOv_(o)}]);}
 const removeOv_=o=>removeOverlay(o);
-function baseRowMenu(anchor){popMenu(anchor,[{label:'Cambiar mapa base…',icon:'map',cb:openBasemaps},{label:'Opacidad…',icon:'eye',cb:()=>opacityDlg('Opacidad del mapa base',S.baseOp??1,x=>{S.baseOp=x;baseLayer&&baseLayer.setOpacity(x);})}]);}
+function baseRowMenu(anchor){popMenu(anchor,[{label:'Cambiar mapa base…',icon:'map',cb:openBasemaps},{label:'Descargar el mapa base de una zona…',icon:'download',cb:()=>openRasterDl()},{label:'Opacidad…',icon:'eye',cb:()=>opacityDlg('Opacidad del mapa base',S.baseOp??1,x=>{S.baseOp=x;baseLayer&&baseLayer.setOpacity(x);})}]);}
 /* ---------- carga de servicios ---------- */
 async function fetchJ(url){let r;try{r=await fetch(url);}catch(e){throw new Error('No se pudo conectar. Revisa internet o si el servicio bloquea el acceso desde el navegador (CORS).');}if(!r.ok)throw new Error('El servicio respondió HTTP '+r.status);return r;}
 async function arcgisLoad({url,where='1=1',viewOnly=false,offset=0.0005,name,max=30000}){
@@ -6567,12 +6581,12 @@ function renderDSM(){
   const note=t=>el('p',{class:'muted',style:'font-size:12px;margin:6px 0'},t);
   if(DSM.tab==='cat'){
     const vo=switchEl(true),ge=switchEl(true),wh=inp("Filtro opcional, p. ej. mpnombre = 'MANIZALES'");
-    main.append(el('div',{class:'form'},el('h4',{style:'margin:6px 0 2px'},'Opciones para las capas vectoriales'),
+    main.append(el('button',{class:'btn primary',style:'width:100%;margin-bottom:8px',onclick:()=>openColombia()},'🇨🇴 Colombia: cartografía base, catastro 2026 y límites'),el('div',{class:'form'},el('h4',{style:'margin:6px 0 2px'},'Opciones para las capas vectoriales'),
       el('div',{class:'frow'},el('div',{class:'inl',style:'justify-content:space-between'},el('span',{style:'font-weight:600;font-size:12.5px'},'Solo lo que se ve en el mapa'),vo)),
       el('div',{class:'frow'},el('div',{class:'inl',style:'justify-content:space-between'},el('span',{style:'font-weight:600;font-size:12.5px'},'Generalizar geometrías (≈50 m, descarga más ligera)'),ge)),row('Filtro SQL (opcional)',wh)));
     for(const g of CATALOG){main.append(el('div',{class:'grp'},g.grp));
       for(const it of g.items)main.append(el('div',{class:'cat-it'},el('div',{class:'ci-t'},el('b',{},it.t),el('small',{},it.d)),
-        el('button',{class:'btn sm primary',onclick:()=>{if(it.kind==='arc')addArcLayer({url:it.url,name:it.name,where:wh.value.trim()||'1=1',viewOnly:vo.value,offset:ge.value?0.0005:0});else addOverlay({kind:'xyz',name:it.t.replace(/\s*\(.*\)$/,''),url:it.url,opts:it.opts,attr:it.attr,opacity:it.op||1});}},'Añadir')));}
+        el('button',{class:'btn sm primary',onclick:()=>{if(it.kind==='arc')openRemoteLoad({url:it.url,name:it.name});else addOverlay({kind:'xyz',name:it.t.replace(/\s*\(.*\)$/,''),url:it.url,opts:it.opts,attr:it.attr,opacity:it.op||1});}},'Añadir')));}
     main.append(note('Requiere internet. Los servicios pertenecen a sus entidades y pueden cambiar o limitar el acceso. Para otros servicios usa las pestañas ArcGIS REST, WMS o XYZ.'));}
   else if(DSM.tab==='vec'){main.append(el('div',{class:'dz',onclick:()=>$('#fileIn').click()},el('div',{html:ic('upload',34)}),el('b',{},'Elegir archivos…'),el('span',{class:'muted'},'GeoJSON · Shapefile (.zip, o .shp + .dbf + .prj juntos) · KML · KMZ · CSV con lon/lat o WKT'),el('span',{class:'muted'},'También puedes arrastrarlos a cualquier parte de la ventana.')));}
   else if(DSM.tab==='xyz'){const n=inp('Nombre','Mi mosaico'),u=inp('https://…/{z}/{x}/{y}.png'),mz=inp('Zoom máximo nativo','19'),at=inp('Atribución (opcional)');
@@ -6582,12 +6596,12 @@ function renderDSM(){
     const rd=el('button',{class:'btn',onclick:async()=>{if(!u.value.trim()){toast('Escribe la URL del servicio','err');return;}busy('Leyendo capacidades…');try{const r=await wmsCaps(u.value.trim());ver=r.version;list.innerHTML='';if(!r.layers.length)list.append(el('small',{},'No se encontraron capas.'));r.layers.slice(0,300).forEach(l=>list.append(el('div',{class:'cap-row',onclick:()=>{ly.value=l.name;if(!n.value||n.value==='Capa WMS')n.value=l.title;}},el('b',{},l.title),el('small',{},l.name))));}catch(e){toast(e.message,'err');}finally{busy(false);}}},'Leer capas del servicio');
     main.append(el('div',{class:'form'},row('URL del servicio WMS',u),el('div',{class:'frow'},rd,list),row('Capa(s)',ly),row('Nombre',n),row('Formato',fm),
       el('button',{class:'btn primary',onclick:()=>{if(!u.value.trim()||!ly.value.trim()){toast('Falta la URL o la capa','err');return;}addOverlay({kind:'wms',name:n.value||'Capa WMS',url:u.value.trim().split('?')[0],opts:{layers:ly.value.trim(),format:fm.value,version:ver}});}},'Añadir al mapa'),
-      note('Los IGAC y otras entidades publican enlaces WMS en Colombia en Mapas. Copia el enlace hasta antes del signo de interrogación.')));}
+      el('button',{class:'btn',onclick:()=>{const m=u.value.trim().match(/^(.*?)\/services\/(.+?)\/MapServer\/WMSServer/i);if(!m){toast('Solo para servicios ArcGIS (…/MapServer/WMSServer)','err');return;}openServiceLayers(`${m[1]}/rest/services/${m[2]}/MapServer`,'Capas vectoriales del servicio');}},'Traer como capas vectoriales (si el servicio es ArcGIS)'),note('Los IGAC y otras entidades publican enlaces WMS en Colombia en Mapas. Copia el enlace hasta antes del signo de interrogación. Si el servicio es ArcGIS, puedes traer sus objetos como capas editables y elegir qué descargar.')));}
   else if(DSM.tab==='arc'){const u=inp('https://…/rest/services/…/FeatureServer/0'),n=inp('Nombre (opcional)'),w=inp("Filtro SQL, p. ej. depto = 'CALDAS'",''),vo=switchEl(false),ge=switchEl(true);
     main.append(el('div',{class:'form'},row('URL de la capa (termina en /FeatureServer/N o /MapServer/N)',u),row('Nombre de la capa en GeoLab',n),row('Filtro SQL (opcional)',w),
       el('div',{class:'frow'},el('div',{class:'inl',style:'justify-content:space-between'},el('span',{style:'font-weight:600;font-size:12.5px'},'Solo lo que se ve en el mapa'),vo)),
       el('div',{class:'frow'},el('div',{class:'inl',style:'justify-content:space-between'},el('span',{style:'font-weight:600;font-size:12.5px'},'Generalizar geometrías (≈50 m)'),ge)),
-      el('button',{class:'btn primary',onclick:()=>{if(!u.value.trim()){toast('Escribe la URL de la capa','err');return;}addArcLayer({url:u.value,name:n.value.trim()||undefined,where:w.value.trim()||'1=1',viewOnly:vo.value,offset:ge.value?0.0005:0});}},'Descargar capa'),
+      el('button',{class:'btn primary',onclick:()=>{if(!u.value.trim()){toast('Escribe la URL de la capa','err');return;}openRemoteLoad({url:u.value,name:n.value.trim()||undefined});}},'Elegir qué descargar…'),
       note('Se descarga como capa editable con todos sus atributos (hasta 30 000 objetos). El servidor debe permitir salida GeoJSON y acceso desde el navegador.')));}
   else{const u=inp('https://…/archivo.geojson'),n=inp('Nombre (opcional)');main.append(el('div',{class:'form'},row('URL del GeoJSON',u),row('Nombre',n),el('button',{class:'btn primary',onclick:()=>u.value.trim()&&addGeojsonUrl(u.value,n.value.trim())},'Descargar y añadir')));}
 }
@@ -7704,9 +7718,12 @@ function geomToWkt(g){if(!g)return'';const P=c=>c.join(' '),R=r=>'('+r.map(P).jo
 /* ---------- ArcGIS REST ---------- */
 const AGS={url:'',token:''};try{Object.assign(AGS,JSON.parse(localStorage.getItem('gl_ags')||'{}'));}catch(e){}
 const agsSave=()=>{try{localStorage.setItem('gl_ags',JSON.stringify({url:AGS.url,token:AGS.token}));}catch(e){}};
-async function agsGet(url,params={}){const u=new URL(url);for(const[k,v] of Object.entries(params))if(v!=null&&v!=='')u.searchParams.set(k,v);if(AGS.token&&!u.searchParams.has('token'))u.searchParams.set('token',AGS.token);
-  let r;try{r=await fetch(u.toString());}catch(e){throw new Error('No pude conectar con el servicio (red o CORS). Prueba con otra URL o revisa el internet.');}
-  if(!r.ok)throw new Error('El servicio respondió '+r.status);const j=await r.json();if(j.error)throw new Error(`ArcGIS: ${j.error.message||j.error.code}${j.error.details?.length?' — '+j.error.details[0]:''}`);return j;}
+async function agsGet(url,params={}){const u=new URL(url);const P=new URLSearchParams();for(const[k,v] of Object.entries(params))if(v!=null&&v!=='')P.set(k,v);if(AGS.token&&!P.has('token'))P.set('token',AGS.token);
+  const long=P.toString().length>1500;let r,last;
+  for(let t=0;t<2;t++){try{r=long?await fetch(u.toString(),{method:'POST',body:P,headers:{'content-type':'application/x-www-form-urlencoded'}}):await fetch(u.toString()+'?'+P.toString());last=null;if(r.status<500)break;last=new Error('El servicio respondió '+r.status);}catch(e){last=new Error('No pude conectar con el servicio (red o CORS). Prueba con otra URL o revisa el internet.');}await sleep(500);}
+  if(last)throw last;
+  if(!r.ok)throw new Error('El servicio respondió '+r.status);let j;try{j=await r.json();}catch(e){throw new Error('El servicio no devolvió datos válidos');}
+  if(j.error)throw new Error(`ArcGIS: ${j.error.message||j.error.code}${j.error.details?.length?' — '+j.error.details[0]:''}`);return j;}
 function agsClean(u){u=u.trim().replace(/[?#].*$/,'').replace(/\/+$/,'');return u;}
 /* geometría Esri JSON → GeoJSON (respaldo si el servicio no da f=geojson) */
 const agsRingArea=r=>{let a=0;for(let i=0,n=r.length-1;i<n;i++)a+=r[i][0]*r[i+1][1]-r[i+1][0]*r[i][1];return a/2;};
@@ -7717,24 +7734,34 @@ function esriToGeo(g){if(!g)return null;
   if(g.rings){const polys=[];for(const r0 of g.rings){const r=r0.map(p=>[p[0],p[1]]);if(agsRingArea(r)<=0||!polys.length)polys.push([r]);else polys[polys.length-1].push(r);}return polys.length===1?{type:'Polygon',coordinates:polys[0]}:{type:'MultiPolygon',coordinates:polys};}
   return null;}
 async function agsInfo(url){url=agsClean(url);const j=await agsGet(url,{f:'json'});return j;}
-async function agsFetchLayer(layerUrl,{where='1=1',fields='*',bbox,max=5000,srOut=4326,onProgress}={}){
+/* filtro espacial de una consulta: zona (polígono), caja o nada */
+function agsSpatial(base,{zone,bbox}={}){if(zone){base.geometry=zoneEsri(zone);base.geometryType='esriGeometryPolygon';base.inSR=4326;base.spatialRel='esriSpatialRelIntersects';}
+  else if(bbox){base.geometry=bbox.join(',');base.geometryType='esriGeometryEnvelope';base.inSR=4326;base.spatialRel='esriSpatialRelIntersects';}return base;}
+async function agsCount(layerUrl,{where='1=1',zone,bbox}={}){const j=await agsGet(agsClean(layerUrl)+'/query',agsSpatial({where:where||'1=1',returnCountOnly:'true',f:'json'},{zone,bbox}));return j.count??0;}
+async function agsParse(layerUrl,p){let j;try{j=await agsGet(layerUrl+'/query',{...p,f:'geojson'});}catch(e){j=null;}
+  if(j&&j.type==='FeatureCollection')return{fs:j.features||[],more:!!(j.exceededTransferLimit||j.properties?.exceededTransferLimit)};
+  j=await agsGet(layerUrl+'/query',{...p,f:'json'});return{fs:(j.features||[]).map(f=>({type:'Feature',properties:f.attributes||{},geometry:esriToGeo(f.geometry)})),more:!!j.exceededTransferLimit};}
+async function agsFetchLayer(layerUrl,{where='1=1',fields='*',bbox,zone,max=5000,srOut=4326,onProgress,generalize=0,ids,geom=true}={}){
   layerUrl=agsClean(layerUrl);const meta=await agsGet(layerUrl,{f:'json'});const page=Math.min(meta.maxRecordCount||1000,2000);
-  const base={where:where||'1=1',outFields:fields||'*',outSR:srOut,returnGeometry:'true',f:'geojson'};
-  if(bbox){base.geometry=bbox.join(',');base.geometryType='esriGeometryEnvelope';base.inSR=4326;base.spatialRel='esriSpatialRelIntersects';}
-  const feats=[];let off=0,esri=false;
-  while(feats.length<max){
-    const p={...base,resultOffset:off,resultRecordCount:Math.min(page,max-feats.length)};let j;
-    try{j=await agsGet(layerUrl+'/query',esri?{...p,f:'json'}:p);}
-    catch(e){if(!esri&&off===0){esri=true;j=await agsGet(layerUrl+'/query',{...p,f:'json'});}else throw e;}
-    let fs;if(j.type==='FeatureCollection')fs=j.features||[];else{esri=true;fs=(j.features||[]).map(f=>({type:'Feature',properties:f.attributes||{},geometry:esriToGeo(f.geometry)}));}
-    feats.push(...fs);off+=fs.length;onProgress&&onProgress(feats.length);
-    const more=esri?j.exceededTransferLimit:(j.exceededTransferLimit||j.properties?.exceededTransferLimit||fs.length>=page);
-    if(!fs.length||!more)break;}
+  const base={where:where||'1=1',outFields:fields||'*',outSR:srOut,returnGeometry:geom===false?'false':'true'};
+  if(generalize>0&&meta.geometryType!=='esriGeometryPoint')base.maxAllowableOffset=generalize;
+  agsSpatial(base,{zone,bbox});const feats=[];
+  const byIds=async list=>{const step=Math.min(page,400);for(let i=0;i<list.length&&feats.length<max;i+=step){const ch=list.slice(i,i+step);
+      const q={...base,objectIds:ch.join(',')};delete q.where;delete q.geometry;delete q.geometryType;delete q.inSR;delete q.spatialRel;
+      const r=await agsParse(layerUrl,q);feats.push(...r.fs);onProgress&&onProgress(Math.min(feats.length,list.length),list.length);}};
+  if(ids&&ids.length){await byIds(ids);return{name:meta.name||'ArcGIS',features:feats.slice(0,max),meta,truncated:feats.length>=max};}
+  const pag=meta.advancedQueryCapabilities?.supportsPagination!==false;let off=0,usedIds=false;
+  if(pag){
+    while(feats.length<max){const p={...base,resultOffset:off,resultRecordCount:Math.min(page,max-feats.length)};let r;
+      try{r=await agsParse(layerUrl,p);}catch(e){if(off===0&&/agination/i.test(e.message)){usedIds=true;break;}throw e;}
+      feats.push(...r.fs);off+=r.fs.length;onProgress&&onProgress(feats.length);if(!r.fs.length||!(r.more||r.fs.length>=page))break;}}
+  else usedIds=true;
+  if(usedIds){const q={where:base.where,returnIdsOnly:'true',f:'json'};agsSpatial(q,{zone,bbox});const j=await agsGet(layerUrl+'/query',q);const list=(j.objectIds||[]).slice(0,max);onProgress&&onProgress(0,list.length);await byIds(list);}
   return{name:meta.name||'ArcGIS',features:feats,meta,truncated:feats.length>=max};}
 function agsKind(s){return/FeatureServer/i.test(s)?'FeatureServer':/MapServer/i.test(s)?'MapServer':/FeatureLayer/i.test(s)?'FeatureServer':'otro';}
 function openArcgis(){
   const url=el('input',{type:'text',value:AGS.url,placeholder:'https://…/arcgis/rest/services/…/FeatureServer',style:'width:100%'}),tok=el('input',{type:'password',value:AGS.token,placeholder:'(opcional) token si el servicio es privado',style:'width:100%',autocomplete:'off'});
-  const out=el('div',{class:'ags-out'});let curBase=null,layersInfo=[];
+  const out=el('div',{class:'ags-out'});let curBase=null,layersInfo=[],zone=ZN.pending||null;ZN.pending=null;const zTxt=el('small',{class:'muted'},zone?zLabel(zone):'Sin zona: se descarga todo');
   const where=el('input',{type:'text',value:'1=1',style:'width:100%'}),maxF=el('input',{type:'number',value:'5000',min:'1',max:'50000',style:'width:100%'}),inView=switchEl(false),flds=el('input',{type:'text',value:'*',style:'width:100%'});
   const examples=[['Servicios de ejemplo de Esri','https://sampleserver6.arcgisonline.com/arcgis/rest/services']];
   async function explore(){
@@ -7745,7 +7772,7 @@ function openArcgis(){
       if(isLayer){curBase=AGS.url;layersInfo=[{id:'',name:j.name,geometryType:j.geometryType}];out.append(el('div',{class:'ags-pick'},`✔ Capa: ${j.name} (${(j.geometryType||'tabla').replace('esriGeometry','')})`),el('small',{class:'muted'},(j.fields||[]).slice(0,12).map(f=>f.name).join(', ')));return;}
       if(j.layers||j.tables){curBase=AGS.url;layersInfo=[...(j.layers||[]),...(j.tables||[])];
         out.append(el('div',{class:'ags-pick'},`Servicio con ${layersInfo.length} capas. Marca las que quieras descargar:`));
-        const list=el('div',{class:'ags-list'});layersInfo.forEach(l=>{const cb=el('input',{type:'checkbox','data-id':l.id});list.append(el('label',{class:'inl'},cb,el('span',{},`${l.id} · ${l.name}${l.geometryType?' ('+l.geometryType.replace('esriGeometry','')+')':''}`)));});out.append(list);
+        const list=el('div',{class:'ags-list'});layersInfo.forEach(l=>{const cb=el('input',{type:'checkbox','data-id':l.id});list.append(el('label',{class:'inl'},cb,el('span',{style:'flex:1'},`${l.id} · ${l.name}${l.geometryType?' ('+l.geometryType.replace('esriGeometry','')+')':''}`),l.geometryType?el('button',{class:'btn sm',type:'button',onclick:ev=>{ev.preventDefault();openRemoteLoad({url:curBase+'/'+l.id,name:l.name});}},'Elegir qué traer…'):null));});out.append(list);
         if(j.singleFusedMapCache&&/MapServer/i.test(AGS.url))out.append(el('button',{class:'btn',onclick:()=>{addOverlay({kind:'xyz',name:j.mapName||'ArcGIS mapa',url:AGS.url+'/tile/{z}/{y}/{x}',opts:{max:(j.tileInfo?.lods?.length||19)-1},visible:true,opacity:1});toast('Mapa en teselas añadido como fondo','ok');}},'Añadir como mapa de fondo (teselas)'));return;}
       if(j.services||j.folders){curBase=null;out.append(el('div',{class:'ags-pick'},'Carpeta de servicios. Toca uno:'));const list=el('div',{class:'ags-list'});
         for(const f of j.folders||[])list.append(el('button',{class:'btn',onclick:()=>{url.value=AGS.url+'/'+f;explore();}},'📁 '+f));
@@ -7756,14 +7783,14 @@ function openArcgis(){
     el('div',{class:'frow'},el('label',{},'URL del servicio'),url),el('div',{class:'frow'},el('label',{},'Token (si es privado)'),tok),
     el('div',{class:'inl'},el('button',{class:'btn',onclick:explore},'Explorar'),...examples.map(([t,u])=>el('button',{class:'btn',onclick:()=>{url.value=u;explore();}},t))),out,
     el('div',{class:'frow'},el('label',{},'Filtro SQL (where)'),where),el('div',{class:'frow'},el('label',{},'Campos'),flds),
-    el('div',{class:'frow'},el('label',{},'Máximo de objetos'),maxF),el('div',{class:'inl',style:'justify-content:space-between'},el('span',{style:'font-weight:600;font-size:12.5px'},'Solo lo que se ve en el mapa'),inView));
+    el('div',{class:'frow'},el('label',{},'Máximo de objetos'),maxF),el('div',{class:'frow'},el('label',{},'Zona de descarga'),el('div',{class:'inl'},el('button',{class:'btn sm',type:'button',onclick:async()=>{const z=await pickZone();if(z){zone=z;zTxt.textContent=zLabel(z);}}},'Elegir zona…'),el('button',{class:'btn sm',type:'button',onclick:()=>{zone=null;zTxt.textContent='Sin zona: se descarga todo';}},'Quitar'),zTxt)),el('div',{class:'inl',style:'justify-content:space-between'},el('span',{style:'font-weight:600;font-size:12.5px'},'Solo lo que se ve en el mapa'),inView));
   sheet({title:'Servicios ArcGIS REST',width:560,body,actions:[{label:'Cerrar'},{label:'Descargar',primary:true,cb:async()=>{
     if(!curBase){toast('Primero explora un servicio','err');return false;}
     let targets=[];if(layersInfo.length===1&&layersInfo[0].id==='')targets=[{url:curBase,name:layersInfo[0].name}];else targets=[...out.querySelectorAll('input[type=checkbox]:checked')].map(c=>{const l=layersInfo.find(x=>String(x.id)===c.dataset.id);return{url:curBase+'/'+l.id,name:l.name};});
     if(!targets.length){toast('Marca al menos una capa','err');return false;}
     let bbox=null;if(inView.value){const b=map.getBounds();bbox=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()];}
     const made=[];
-    try{for(const t of targets){busy(`Descargando «${t.name}»…`);const r=await agsFetchLayer(t.url,{where:where.value,fields:flds.value,bbox,max:clamp(parseInt(maxF.value)||5000,1,50000),onProgress:n=>busy(`Descargando «${t.name}»… ${n}`)});
+    try{for(const t of targets){busy(`Descargando «${t.name}»…`);const r=await agsFetchLayer(t.url,{where:where.value,fields:flds.value,bbox:zone?null:bbox,zone,max:clamp(parseInt(maxF.value)||5000,1,50000),onProgress:n=>busy(`Descargando «${t.name}»… ${n}`)});
         if(!r.features.length){toast(`«${t.name}» no devolvió objetos`);continue;}const L=addLayer({name:t.name,features:r.features,crs:'EPSG:4326'});made.push(L);if(r.truncated)toast(`«${t.name}»: se alcanzó el máximo (${r.features.length}). Sube el límite o filtra.`);}
       busy(false);if(made.length){zoomLayer?.(made[0]);toast(`${made.length} capa(s) descargadas`,'ok');}}
     catch(e){busy(false);toast(e.message,'err');return false;}}}]});}
@@ -7779,9 +7806,18 @@ const OSM_CATS=[
  ['uso','Uso del suelo (residencial, comercial…)',['way["landuse"~"residential|commercial|industrial|retail"]'],'#b07cc0'],
  ['poi','Lugares de interés (POI)',['node["amenity"]','node["shop"]','node["tourism"]'],'#d0453a'],
  ['lim','Límites administrativos',['relation["boundary"="administrative"]["admin_level"~"^[5-9]$"]'],'#8a4fd8']];
-const OSM_SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
-async function overpass(q){let lastErr;for(const s of OSM_SERVERS){try{const r=await fetch(s,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'content-type':'application/x-www-form-urlencoded'}});
-  if(r.status===429||r.status>=500){lastErr=new Error('El servidor de OpenStreetMap está ocupado ('+r.status+')');continue;}if(!r.ok)throw new Error('Overpass respondió '+r.status);return await r.json();}catch(e){lastErr=e;}}throw lastErr||new Error('No pude conectar con Overpass');}
+const OSM_SERVERS=['https://overpass.openstreetmap.fr/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass-api.de/api/interpreter'];
+let OSM_GOOD=0;
+async function overpass(q){let lastErr;const order=[...OSM_SERVERS.slice(OSM_GOOD),...OSM_SERVERS.slice(0,OSM_GOOD)];
+  for(const s of order){const host=s.split('/')[2],c=new AbortController(),to=setTimeout(()=>c.abort(),80000);
+    try{const r=await fetch(s,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'content-type':'application/x-www-form-urlencoded'},signal:c.signal});const txt=await r.text();
+      if(r.status===429||r.status>=500){lastErr=new Error(host+' está ocupado ('+r.status+')');continue;}
+      let j;try{j=JSON.parse(txt);}catch(e){lastErr=new Error(host+' no pudo atender la consulta');continue;}
+      if(j.error){lastErr=new Error(host+': '+String(j.error).slice(0,90));continue;}
+      if(j.remark&&/runtime error|timed out|out of memory/i.test(j.remark)&&!(j.elements||[]).length){lastErr=new Error(host+': consulta demasiado pesada. Elige una zona más pequeña.');continue;}
+      OSM_GOOD=OSM_SERVERS.indexOf(s);return j;}
+    catch(e){lastErr=new Error(e.name==='AbortError'?host+' tardó demasiado':'No pude conectar con '+host);}finally{clearTimeout(to);}}
+  throw lastErr||new Error('No pude conectar con OpenStreetMap');}
 const osmGeom=a=>a.map(p=>[p.lon,p.lat]);
 function osmJoinRings(ways){const segs=ways.filter(w=>w.length>1).map(w=>w.slice()),rings=[];
   while(segs.length){let cur=segs.pop(),guard=0;while(!(cur.length>3&&cur[0][0]===cur[cur.length-1][0]&&cur[0][1]===cur[cur.length-1][1])&&guard++<500){const e=cur[cur.length-1];
@@ -7799,22 +7835,31 @@ function osmToFeatures(j){const out=[];
       out.push({type:'Feature',properties:props,geometry:polys.length===1?{type:'Polygon',coordinates:polys[0]}:{type:'MultiPolygon',coordinates:polys}});}}
   return out;}
 function osmEnrich(f){const t=f.properties;if(t.building!=null||t['building:levels']!=null){let h=parseFloat(String(t.height||'').replace(',','.'));if(isNaN(h)){const lv=parseFloat(t['building:levels']);h=isNaN(lv)?NaN:lv*3.2;}t.altura=isNaN(h)?null:Math.round(h*10)/10;}return f;}
-function openOsm(){
-  const b=map.getBounds(),km2=(turf.distance([b.getWest(),b.getCenter().lat],[b.getEast(),b.getCenter().lat])*turf.distance([b.getCenter().lng,b.getSouth()],[b.getCenter().lng,b.getNorth()]));
-  const checks=OSM_CATS.map(([k,l],i)=>{const c=el('input',{type:'checkbox'});c.checked=i<3;return{k,l,c};});
-  const warn=el('div',{class:'muted',style:'font-size:12.5px'},`Área visible: ≈ ${km2.toFixed(km2<10?2:0)} km².`+(km2>25?' ⚠ Es grande: acércate más para que la descarga sea rápida y OpenStreetMap no la rechace.':''));
-  const body=el('div',{class:'form'},el('p',{class:'desc'},'Descarga datos vectoriales de OpenStreetMap del área que ves en el mapa y los monta como capas (puntos, líneas y polígonos) con sus etiquetas como atributos. Las edificaciones traen «altura» cuando OSM la tiene, para verlas en 3D.'),warn,
-    el('div',{class:'cmp-lays',style:'max-height:260px'},...checks.map(({l,c})=>el('label',{class:'inl'},c,el('span',{},l)))),el('small',{class:'muted'},'© Colaboradores de OpenStreetMap (ODbL). Servidor público: usa áreas pequeñas.'));
-  sheet({title:'Descargar OpenStreetMap',width:520,body,actions:[{label:'Cancelar'},{label:'Descargar',primary:true,cb:async()=>{
+function osmCells(Z){const [w,s,e,n]=Z.bbox;if(Z.km2<=30)return[[w,s,e,n]];const step=0.06,out=[];
+  for(let x=w;x<e;x+=step)for(let y=s;y<n;y+=step){const c=[x,y,Math.min(x+step,e),Math.min(y+step,n)];let ok=true;try{ok=turf.booleanIntersects(turf.bboxPolygon(c),Z.exact);}catch(_){}if(ok)out.push(c);}return out;}
+function openOsm(st){
+  st=st&&st.checks?st:{Z:ZN.pending||zoneView('Vista actual'),checks:OSM_CATS.map(([k,l],i)=>{const c=el('input',{type:'checkbox'});c.checked=i<3;return{k,l,c};})};ZN.pending=null;
+  const Z=st.Z,checks=st.checks;const cells=osmCells(Z);
+  const zBtn=el('button',{class:'btn sm',onclick:async()=>{h.close();const z=await pickZone({title:'Zona de OpenStreetMap'});if(z)st.Z=z;openOsm(st);}},'Elegir zona…');
+  const warn=el('div',{class:'zcount'},zLabel(Z)+(cells.length>1?` · se pedirá por ${cells.length} cuadros`:'')+(cells.length>80?' · ⚠ demasiado grande para OpenStreetMap: elige una zona más pequeña':''));
+  const body=el('div',{class:'form'},el('p',{class:'desc'},'Descarga datos de OpenStreetMap solo de la zona que elijas (vista, dibujo, tu selección o municipios) y los monta como capas con sus etiquetas como atributos. Las edificaciones traen «altura» cuando OSM la tiene, para verlas en 3D.'),
+    el('div',{class:'frow'},el('label',{},'Zona'),el('div',{class:'inl'},zBtn),warn),
+    el('div',{class:'cmp-lays',style:'max-height:260px'},...checks.map(({l,c})=>el('label',{class:'inl'},c,el('span',{},l)))),el('small',{class:'muted'},'© Colaboradores de OpenStreetMap (ODbL). Servidores públicos compartidos: prefiere zonas pequeñas y pocas categorías.'));
+  const h=sheet({title:'Descargar OpenStreetMap',width:540,body,actions:[{label:'Cancelar'},{label:'Descargar',primary:true,cb:async()=>{
     const sel=checks.filter(x=>x.c.checked);if(!sel.length){toast('Elige al menos una categoría','err');return false;}
-    const bb=map.getBounds(),bx=`${bb.getSouth().toFixed(6)},${bb.getWest().toFixed(6)},${bb.getNorth().toFixed(6)},${bb.getEast().toFixed(6)}`;let made=[];
-    try{for(const [k,l,qs,col] of OSM_CATS.filter(c=>sel.some(s=>s.k===c[0]))){busy(`Descargando «${l}»…`);
-        const q=`[out:json][timeout:60];(${qs.map(s=>s+`(${bx});`).join('')});out geom 20000;`;const j=await overpass(q);const fs=osmToFeatures(j).map(osmEnrich);
-        if(!fs.length){toast(`Sin datos de «${l}» en esta vista`);continue;}
+    if(cells.length>80){toast('La zona es muy grande para OpenStreetMap. Elige municipios o una zona más pequeña.','err');return false;}
+    const rect=/^(Vista actual|Rectángulo)/.test(Z.name);let made=[];
+    try{for(const [k,l,qs,col] of OSM_CATS.filter(c=>sel.some(s=>s.k===c[0]))){const all=new Map();let n=0,fails=0,lastE=null;
+        for(const c of cells){n++;busy(`Descargando «${l}»…${cells.length>1?` cuadro ${n} de ${cells.length}`:''}`);const bx=`${c[1].toFixed(6)},${c[0].toFixed(6)},${c[3].toFixed(6)},${c[2].toFixed(6)}`;
+          const q=`[out:json][timeout:60];(${qs.map(s=>s+`(${bx});`).join('')});out geom 20000;`;let j;try{j=await overpass(q);}catch(e){lastE=e;fails++;if(cells.length===1)throw e;continue;}
+          for(const f of osmToFeatures(j).map(osmEnrich))all.set(f.properties.osm_tipo+f.properties.osm_id,f);}
+        if(fails&&fails===cells.length)throw lastE;if(fails)toast(`«${l}»: ${fails} cuadros no respondieron; faltan datos en esas partes`);
+        let fs=[...all.values()];if(!rect){busy('Recortando a la zona…');await sleep(10);fs=zoneKeep(Z,fs);}
+        if(!fs.length){toast(`Sin datos de «${l}» en esta zona`);continue;}
         for(const [gt,suf] of [['Polygon','polígonos'],['LineString','líneas'],['Point','puntos']]){const sub=fs.filter(f=>f.geometry.type.replace('Multi','')===gt);if(!sub.length)continue;
-          const kinds=new Set(fs.map(f=>f.geometry.type.replace('Multi','')));const L=addLayer({name:`OSM · ${l}${kinds.size>1?' ('+suf+')':''}`,features:sub,crs:'EPSG:4326'});
-          if(L.sym){L.sym.fill=col;L.sym.stroke=gt==='LineString'?col:shade(col,-.35);if(gt==='Polygon')L.sym.fillOp=.55;}rebuild(L);made.push(L);}}
-      busy(false);if(made.length){toast(`${made.length} capa(s) de OpenStreetMap montadas`,'ok');renderLayers();}else toast('No se encontró nada en esta vista');}
+          const kinds=new Set(fs.map(f=>f.geometry.type.replace('Multi','')));const L0=addLayer({name:`OSM · ${l}${kinds.size>1?' ('+suf+')':''}`,features:sub,crs:'EPSG:4326'});
+          if(L0.sym){L0.sym.fill=col;L0.sym.stroke=gt==='LineString'?col:shade(col,-.35);if(gt==='Polygon')L0.sym.fillOp=.55;}rebuild(L0);made.push(L0);}}
+      busy(false);if(made.length){toast(`${made.length} capa(s) de OpenStreetMap montadas`,'ok');renderLayers();}else toast('No se encontró nada en esa zona');}
     catch(e){busy(false);console.error(e);toast('OSM: '+e.message,'err');return false;}}}]});}
 
 /* ===== Visor 3D · boceto tipo SketchUp · biblioteca de objetos ===== */
@@ -8115,6 +8160,8 @@ function buildTableShell(){
   const bar=el('div',{class:'tbl-bar'},
     Q('edit','Alternar modo de edición',()=>{T.edit=!T.edit;buildTableShell();tblRender(false);},T.edit,'#c0771a'),sep(),
     Q('selexpr','Seleccionar objetos por expresión…',()=>openAlgDialog(algById('selexpr'),{input:L0}),0,'#c9a400'),
+    Q('select','Seleccionar por valores (municipios, veredas…)',()=>selByValues(L0),0,'#c9a400'),
+    Q('globe','Usar la selección como zona de descarga (OSM, catastro, mapa base)…',e=>selectionMenu(L0,e.currentTarget),0,'#d4a017'),
     Q('selall','Seleccionar todo',()=>setSelection(L0,L0.fc.features.map(f=>f._fid)),0,'#c9a400'),
     Q('inv','Invertir selección',()=>setSelection(L0,L0.fc.features.filter(f=>!L0.sel.has(f._fid)).map(f=>f._fid)),0,'#c9a400'),
     Q('deselect','Deseleccionar todo',()=>setSelection(L0,[]),0,'#c9a400'),
@@ -8754,11 +8801,12 @@ const corpoUrl=s=>`${CORPO.base}/${s.name}/${s.type}`;
 async function corpoLayers(s){const k=corpoUrl(s);if(CORPO.cache[k])return CORPO.cache[k];
   const j=await agsGet(k,{f:'json'});const ls=(j.layers||[]).map(l=>({id:l.id,name:(l.name||'').trim()||('Capa '+l.id),parent:l.parentLayerId??-1,group:!!(l.subLayerIds&&l.subLayerIds.length)}));CORPO.cache[k]=ls;return ls;}
 async function corpoLoad(s,l){
-  const url=corpoUrl(s)+'/'+l.id;
-  try{busy(`Descargando «${l.name}» de Corpocaldas…`);const r=await agsFetchLayer(url,{where:'1=1',fields:'*',max:20000,onProgress:n=>busy(`Descargando «${l.name}»… ${n}`)});busy(false);
-    if(!r.features.length){toast(`«${l.name}» no tiene objetos`);return null;}
-    const L0=addLayer({name:l.name,features:r.features,crs:'EPSG:4326'});toast(`«${l.name}»: ${r.features.length} objetos${r.truncated?' (límite alcanzado)':''}`,'ok');return L0;}
+  const url=corpoUrl(s)+'/'+l.id,zone=ZN.coZone||undefined;
+  try{busy(`Descargando «${l.name}» de Corpocaldas…`);const r=await agsFetchLayer(url,{where:'1=1',fields:'*',zone,max:20000,onProgress:n=>busy(`Descargando «${l.name}»… ${n}`)});busy(false);
+    if(!r.features.length){toast(`«${l.name}» no tiene objetos${zone?' en la zona':''}`);return null;}
+    const L0=addLayer({name:l.name+(zone?' · '+zone.name:''),features:r.features,crs:'EPSG:4326'});toast(`«${l.name}»: ${r.features.length} objetos${r.truncated?' (límite alcanzado)':''}`,'ok');return L0;}
   catch(e){busy(false);toast(e.message,'err');return null;}}
+const corpoOpen=(s,l)=>openRemoteLoad({url:corpoUrl(s)+'/'+l.id,name:l.name});
 /* ---- sección del Explorador ---- */
 function corpoSection(tree){
   const open=CORPO.open.root!==false;
@@ -8772,7 +8820,7 @@ function corpoSection(tree){
     const ls=CORPO.cache[k];if(!ls){tree.append(el('div',{class:'trow leaf'},el('span',{class:'tw'}),el('span',{class:'tw'}),el('span',{class:'tw'}),el('span',{class:'tt',style:'color:var(--text2)'},'Cargando capas…')));continue;}
     const walk=(pid,d)=>{for(const l of ls.filter(x=>x.parent===pid)){
       if(l.group){const gk=k+'#'+l.id,go=!!CORPO.open[gk];tree.append(el('div',{class:'trow',onclick:()=>{CORPO.open[gk]=!go;renderBrowser();}},...Array.from({length:d},()=>el('span',{class:'tw'})),el('span',{class:'tw',html:ic(go?'chevD':'chevR',12)}),el('span',{class:'ti',style:'color:#d89b1b',html:ic('folder',15)}),el('span',{class:'tt'},l.name)));if(go)walk(l.id,d+1);}
-      else tree.append(leaf(d,'download',l.name,()=>corpoLoad(s,l),'#6b7280','Toca para descargar «'+l.name+'»'));}};
+      else tree.append(leaf(d,'download',l.name,()=>corpoOpen(s,l),'#6b7280','Toca para elegir qué descargar de «'+l.name+'»'));}};
     walk(-1,2);}
 }
 {const _rb=renderBrowser;renderBrowser=function(){_rb();const t=$('#dockBrowser .tree');if(t)corpoSection(t);};}
@@ -8791,7 +8839,8 @@ async function corpoSearch(cb){
     for(const c of hits){const key=c.si+'/'+c.id;const cb2=el('input',{type:'checkbox',checked:picked.has(key)});cb2.addEventListener('change',()=>{cb2.checked?picked.add(key):picked.delete(key);});
       res.append(el('label',{class:'inl'},cb2,el('span',{},`${c.name} `,el('small',{class:'muted'},`· ${CORPO.list[c.si].label}${c.path?' › '+c.path:''}`))));}};
   inp.addEventListener('input',draw);
-  sheet({title:'Capas de Corpocaldas',width:620,body:el('div',{class:'form'},inp,info,res),actions:[{label:'Cerrar'},{label:'Cargar',primary:true,cb:async()=>{
+  const zT=el('small',{class:'muted'},ZN.coZone?'Zona: '+zLabel(ZN.coZone):'Sin zona: se descargan completas.');const zB=el('button',{class:'btn sm',onclick:async()=>{const z=await pickZone({title:'Zona para las capas de Corpocaldas'});if(z){ZN.coZone=z;zT.textContent='Zona: '+zLabel(z);}}},'Elegir zona…'),zX=el('button',{class:'btn sm',onclick:()=>{ZN.coZone=null;zT.textContent='Sin zona: se descargan completas.';}},'Quitar zona');
+  sheet({title:'Capas de Corpocaldas',width:620,body:el('div',{class:'form'},inp,info,el('div',{class:'inl'},zB,zX,zT),res),actions:[{label:'Cerrar'},{label:'Cargar',primary:true,cb:async()=>{
     if(!picked.size){toast('Marca al menos una capa','err');return false;}const made=[];
     for(const key of picked){const[si,id]=key.split('/').map(Number);const c=cat.find(x=>x.si===si&&x.id===id);const L0=await corpoLoad(CORPO.list[si],{id,name:c.name});if(L0)made.push(L0);}
     if(made.length){try{zoomLayer(made[0]);}catch(e){}cb&&typeof cb==='function'&&cb(made);}}}]});
@@ -9604,7 +9653,7 @@ function earthStart(){
   if(EARTH.on||!V3.open||!window.maplibregl)return;if(!maplibregl.supported||true){}
   const stage=V3.stage;EARTH.el=el('div',{class:'earth'});stage.prepend(EARTH.el);V3.dom.classList.add('earth-on');EARTH.on=true;
   const m=EARTH.map=new maplibregl.Map({container:EARTH.el,style:earthStyle(),center:[-60,12],zoom:1.5,pitch:0,bearing:0,maxPitch:85,minZoom:.6,attributionControl:{compact:true},canvasContextAttributes:{antialias:true,preserveDrawingBuffer:true},projection:{type:'globe'},fadeDuration:150});
-  m.on('error',e=>console.warn('earth',e&&e.error&&e.error.message));
+  m.on('error',earthNetErr);m.on('sourcedata',earthNetOk);
   m.on('load',()=>{try{m.setProjection({type:'globe'});}catch(_){}earthSync();earthNotes();earthTools();setTimeout(()=>earthHome(true),700);});
   m.on('mousemove',e=>{EARTH.cur=[e.lngLat.lng,e.lngLat.lat];try{EARTH.elev=m.queryTerrainElevation(e.lngLat);}catch(_){EARTH.elev=null;}});m.on('move',()=>{earthHud();const c=V3.t3&&V3.t3.comp;if(c)c.style.transform=`rotate(${-m.getBearing()}deg)`;});
   m.on('click',e=>{if(typeof NOTE!=='undefined'&&NOTE.arm){noteAt([e.lngLat.lng,e.lngLat.lat]);return;}
@@ -9618,7 +9667,7 @@ function earthTools(){if(EARTH.bar)EARTH.bar.remove();const sw=(t,cb)=>el('butto
     sw(EARTH.sat?'🛰 Satélite':'🗺 Calles',e=>{EARTH.sat=!EARTH.sat;EARTH.map.setLayoutProperty('sat','visibility',EARTH.sat?'visible':'none');EARTH.map.setLayoutProperty('osm','visibility',EARTH.sat?'none':'visible');e.currentTarget.textContent=EARTH.sat?'🛰 Satélite':'🗺 Calles';}),
     sw('🏷 Nombres',e=>{EARTH.names=!EARTH.names;EARTH.map.setLayoutProperty('ref','visibility',EARTH.names?'visible':'none');e.currentTarget.style.opacity=EARTH.names?1:.55;}),
     sw('🌤 Atmósfera',e=>{EARTH.atm=EARTH.atm===false;EARTH.map.setSky(EARTH.atm===false?{'atmosphere-blend':0,'sky-color':'#000','horizon-color':'#000','fog-color':'#000'}:earthSky());e.currentTarget.style.opacity=EARTH.atm===false?.55:1;}),
-    sw('🧱 Modelado',earthToggle));V3.dom.append(EARTH.bar);}
+    sw('🔌 Conexión',()=>openConnTest()),sw('🧱 Modelado',earthToggle));V3.dom.append(EARTH.bar);}
 function earthStop(){if(!EARTH.map)return;earthClear();EARTH.markers.forEach(k=>k.remove());EARTH.markers=[];try{EARTH.map.remove();}catch(_){}EARTH.map=null;if(EARTH.el)EARTH.el.remove();if(EARTH.bar)EARTH.bar.remove();if(EARTH.hud)EARTH.hud.remove();EARTH.on=false;EARTH.bar=null;}
 function earthToggle(){
   if(EARTH.on){const c=EARTH.map?EARTH.map.getCenter():null;earthStop();V3.dom&&V3.dom.classList.remove('earth-on');V3.cv.style.visibility='';V3.stage.querySelectorAll('.v3notes,.v3lbls').forEach(o=>o.style.display='');if(V3.t3&&V3.t3.hud)V3.t3.hud.style.display='';
@@ -9634,6 +9683,392 @@ function addEarthBtn(){const rail=V3.dom&&V3.dom.querySelector('.ge-rail');if(!r
 {const _a=v3applyOpacity;v3applyOpacity=function(l){const r=_a.apply(this,arguments);earthSyncSoon();return r;};}
 {const _n=v3notesBuild;v3notesBuild=function(){const r=_n.apply(this,arguments);if(EARTH.on)earthNotes();return r;};}
 {const _l=v3labelsBuild;v3labelsBuild=function(){const r=_l.apply(this,arguments);earthSyncSoon();return r;};}
+
+/* =====================================================================
+   Zonas de recorte · selección de unidades (departamentos, municipios,
+   veredas) · carga remota con filtros (todo, vista, zona, valores, tocar)
+   Sirve a: OpenStreetMap, servicios ArcGIS REST, catastro, mapas base.
+   ===================================================================== */
+const ZN={last:null,pending:null};
+const MADS_URL='https://geo.minambiente.gov.co/server/rest/services/MADS_Ministro/MADS_Geoportal_Lec/FeatureServer';
+const CORPO_MV='https://swappweb.corpocaldas.gov.co/waserver/rest/services/Hosted/MunicipiosVeredasCaldas2025/FeatureServer';
+const CAT_IGAC='https://services2.arcgis.com/RVvWzU3lgJISqdke/ArcGIS/rest/services/Base_Catastral_Publica_del_Gestor_IGAC_10_2026/FeatureServer';
+const zKm=n=>n>=100?Math.round(n).toLocaleString('es-CO'):n.toFixed(n<10?2:1);
+const zLabel=z=>z?`${z.name} · ≈ ${zKm(z.km2)} km²`:'(sin zona)';
+function zoneMake(f,name,bufKm=0){
+  let g=f;try{g=turf.simplify(f,{tolerance:0.0002,highQuality:false,mutate:false})||f;}catch(e){}
+  if(bufKm>0){try{g=turf.buffer(g,bufKm,{units:'kilometers'})||g;}catch(e){}}
+  let s=g;try{const t=turf.simplify(g,{tolerance:0.0003,highQuality:false,mutate:false});if(t&&t.geometry&&t.geometry.coordinates.length)s=t;}catch(e){}
+  let km2=0;try{km2=turf.area(g)/1e6;}catch(e){}
+  return{name,geom:s,exact:g,bbox:turf.bbox(g),km2};}
+function zoneFromFeatures(fs,name,bufKm=0){
+  const P=[];for(const f of fs){const g=f.geometry;if(!g)continue;
+    if(g.type==='Polygon')P.push(g.coordinates);else if(g.type==='MultiPolygon')P.push(...g.coordinates);
+    else{try{const b=turf.buffer(f,Math.max(bufKm,0.05),{units:'kilometers'}).geometry;b.type==='Polygon'?P.push(b.coordinates):P.push(...b.coordinates);}catch(e){}}}
+  if(!P.length)return null;
+  return zoneMake({type:'Feature',properties:{},geometry:P.length===1?{type:'Polygon',coordinates:P[0]}:{type:'MultiPolygon',coordinates:P}},name,bufKm);}
+function zoneView(name='Vista actual'){const b=map.getBounds();return zoneMake(turf.bboxPolygon([b.getWest(),b.getSouth(),b.getEast(),b.getNorth()]),name);}
+function zoneEsri(z){const g=z.geom.geometry,rings=[];
+  const add=poly=>poly.forEach((r,i)=>{const cw=agsRingArea(r)<0;let rr=r.slice();if(cw!==(i===0))rr.reverse();rings.push(rr.map(p=>[+p[0].toFixed(6),+p[1].toFixed(6)]));});
+  g.type==='Polygon'?add(g.coordinates):g.coordinates.forEach(add);return JSON.stringify({rings,spatialReference:{wkid:4326}});}
+const zoneKeep=(z,fs)=>fs.filter(f=>{try{return turf.booleanIntersects(f,z.exact);}catch(e){return true;}});
+function zpane(){if(!map.getPane('zpick')){map.createPane('zpick').style.zIndex=700;}return'zpick';}
+/* barra flotante para trabajar sobre el mapa */
+function zbar(text,btns){const t=el('span',{class:'zb-t'},text);const bar=el('div',{class:'zbar'},t,...btns.map(([l,cb,cls])=>el('button',{class:'btn sm '+(cls||''),onclick:cb},l)));document.body.append(bar);return{set:x=>{t.textContent=x;},close:()=>bar.remove()};}
+/* ---------- dibujar rectángulo / polígono ---------- */
+function zoneDraw(kind){return new Promise(res=>{
+  const prevTool=S.tool;try{setTool('pan');}catch(e){}
+  const g=L.layerGroup().addTo(map);const pts=[],ms=[];let prev=null,bar;
+  const done=z=>{map.off('click',onClick);map.off('mousemove',onMove);g.remove();bar.close();try{setTool(prevTool);}catch(e){}res(z);};
+  const draw=cur=>{if(prev){prev.remove();prev=null;}const all=cur?[...pts,cur]:pts;if(all.length<2)return;
+    prev=kind==='rect'?L.rectangle(L.latLngBounds(all[0],all[all.length-1]),{color:'#e5532d',weight:2,fillOpacity:.15}):(all.length>2?L.polygon(all,{color:'#e5532d',weight:2,fillOpacity:.15}):L.polyline(all,{color:'#e5532d',weight:2}));prev.addTo(g);};
+  const finish=()=>{let f;
+    if(kind==='rect'){if(pts.length<2){toast('Toca dos esquinas','err');return;}const b=L.latLngBounds(pts[0],pts[1]);f=turf.bboxPolygon([b.getWest(),b.getSouth(),b.getEast(),b.getNorth()]);done(zoneMake(f,'Rectángulo dibujado'));}
+    else{if(pts.length<3){toast('Pon al menos 3 vértices','err');return;}const c=pts.map(p=>[p.lng,p.lat]);c.push(c[0]);done(zoneMake(turf.polygon([c]),'Polígono dibujado'));}};
+  const onClick=e=>{if(kind==='rect'&&pts.length>=2)return;pts.push(e.latlng);ms.push(L.circleMarker(e.latlng,{radius:6,color:'#e5532d',fillColor:'#fff',fillOpacity:1}).addTo(g));draw();
+    if(kind==='rect'&&pts.length===2)finish();else bar.set(kind==='rect'?'Toca la esquina opuesta':`${pts.length} vértices · toca más o pulsa «Terminar»`);};
+  const onMove=e=>{if(pts.length)draw(e.latlng);};
+  const undo=()=>{pts.pop();const m=ms.pop();m&&m.remove();draw();};
+  bar=zbar(kind==='rect'?'Toca una esquina del rectángulo':'Toca los vértices del polígono',[...(kind==='poly'?[['Terminar',finish,'primary']]:[]),['Deshacer',undo],['Cancelar',()=>done(null)]]);
+  map.on('click',onClick);map.on('mousemove',onMove);});}
+/* ---------- lista con casillas (reutilizable) ---------- */
+function checkList({title,items,sel,note,onOk}){
+  const q=el('input',{type:'search',placeholder:'Buscar…',style:'width:100%'}),list=el('div',{class:'zl'}),cnt=el('small',{class:'muted'});const S0=new Set(sel||[]);let shown=[];
+  const draw=()=>{list.innerHTML='';const t=q.value.trim().toLowerCase();shown=items.filter(i=>!t||(i.l+' '+(i.sub||'')).toLowerCase().includes(t));
+    for(const i of shown.slice(0,600)){const c=el('input',{type:'checkbox'});c.checked=S0.has(i.v);c.onchange=()=>{c.checked?S0.add(i.v):S0.delete(i.v);cnt.textContent=`${S0.size} elegidos de ${items.length}`;};list.append(el('label',{class:'inl'},c,el('span',{},i.l),i.sub?el('small',{class:'muted'},i.sub):null));}
+    if(shown.length>600)list.append(el('small',{class:'muted'},`Mostrando 600 de ${shown.length}. Escribe para filtrar.`));cnt.textContent=`${S0.size} elegidos de ${items.length}`;};
+  q.addEventListener('input',draw);draw();
+  sheet({title,width:520,body:el('div',{class:'form'},note?el('p',{class:'desc'},note):null,q,el('div',{class:'inl'},el('button',{class:'btn sm',onclick:()=>{shown.forEach(i=>S0.add(i.v));draw();}},'Marcar los listados'),el('button',{class:'btn sm',onclick:()=>{S0.clear();draw();}},'Limpiar')),list,cnt),
+    actions:[{label:'Cancelar'},{label:'Aceptar',primary:true,cb:()=>{onOk([...S0]);}}]});}
+/* ---------- unidades de Colombia ---------- */
+const UNITS=[
+ {k:'dep',label:'Departamentos',url:MADS_URL+'/0',code:'cod_depart',name:'departamen',gen:.01},
+ {k:'mun',label:'Municipios',url:MADS_URL+'/1',code:'mpcodigo',name:'mpnombre',sub:'depto',par:{k:'dep',field:'dpcodigo',opt:1},gen:.003},
+ {k:'ver',label:'Veredas de Caldas',url:CORPO_MV+'/4',code:'cod_igac',name:'nombre',sub:'municipio',par:{k:'mun',field:'codmpo'},gen:.0005,src:'Corpocaldas'},
+ {k:'vig',label:'Veredas (catastro IGAC)',url:CAT_IGAC+'/11',code:'CODIGO',name:'NOMBRE',par:{k:'mun',field:'codigo_municipio'},gen:.0005,src:'IGAC'}];
+const UROWS={};
+const uq=v=>"'"+String(v).replace(/'/g,"''")+"'";
+async function unitRows(U,st){
+  let where='1=1';if(U.par){const ps=[...st.sel[U.par.k].keys()];if(!ps.length){if(!U.par.opt)return null;}else where=`${U.par.field} IN (${ps.map(uq).join(',')})`;}
+  const key=U.url+'|'+where;if(UROWS[key])return UROWS[key];
+  const fields=[U.code,U.name,U.sub].filter(Boolean).join(',');
+  const r=await agsFetchLayer(U.url,{where,fields,geom:false,max:40000});
+  const rows=r.features.map(f=>{const p=f.properties||{};let nm=p[U.name];if(nm==null||String(nm).trim()===''||nm==='_')nm=p[U.code];return{v:String(p[U.code]),l:String(nm),sub:p[U.sub]!=null?String(p[U.sub]):''};});
+  rows.sort((a,b)=>a.l.localeCompare(b.l,'es'));return UROWS[key]=rows;}
+function unitsLabel(st){const n=k=>st.sel[k].size;const p=[];if(n('dep'))p.push(n('dep')+' departamento(s)');if(n('mun'))p.push(n('mun')+' municipio(s)');if(n('ver'))p.push(n('ver')+' vereda(s)');if(n('vig'))p.push(n('vig')+' vereda(s) IGAC');return p.join(' · ')||'nada elegido';}
+async function unitsZone(st,buf){
+  const U=[...UNITS].reverse().find(u=>st.sel[u.k].size);if(!U)return null;
+  const codes=[...st.sel[U.k].keys()];busy('Obteniendo límites…');
+  try{const feats=[];for(let i=0;i<codes.length;i+=150){const r=await agsFetchLayer(U.url,{where:`${U.code} IN (${codes.slice(i,i+150).map(uq).join(',')})`,fields:U.code,generalize:U.gen,max:5000});feats.push(...r.features);}
+    const names=[...st.sel[U.k].values()].slice(0,3).join(', ')+(codes.length>3?` y ${codes.length-3} más`:'');
+    const z=zoneFromFeatures(feats,`${U.label}: ${names}`,buf);if(!z)throw new Error('No encontré la geometría de lo elegido');return z;}
+  finally{busy(false);}}
+/* tocar unidades en el mapa */
+function unitsTap(st,U,back){
+  const g=L.layerGroup().addTo(map);let bar,lvl=U;const cache=new Map();
+  const paint=(lay,code)=>lay.setStyle(st.sel[lvl.k].has(code)?{color:'#e5532d',weight:2.5,fillColor:'#e5532d',fillOpacity:.45}:{color:'#2b5fb8',weight:1.2,fillColor:'#3a6fd8',fillOpacity:.08});
+  const refresh=()=>bar.set(`${lvl.label}: ${st.sel[lvl.k].size} elegidos`);
+  const load=async()=>{g.clearLayers();const b=map.getBounds();busy(`Cargando ${lvl.label.toLowerCase()} visibles…`);
+    try{const bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()];const gen=Math.max(lvl.gen,mPerPx(map.getCenter().lat)*2/111320);
+      const r=await agsFetchLayer(lvl.url,{bbox:bb,fields:[lvl.code,lvl.name].join(','),generalize:gen,max:1500});
+      for(const f of r.features){const code=String(f.properties[lvl.code]);let nm=f.properties[lvl.name];if(!nm||nm==='_')nm=code;
+        const lay=L.geoJSON(f,{style:()=>({}),pane:zpane()});lay.eachLayer(l=>{paint(l,code);l.bindTooltip(String(nm),{sticky:true});l.on('click',ev=>{L.DomEvent.stopPropagation(ev);const m=st.sel[lvl.k];m.has(code)?m.delete(code):m.set(code,String(nm));paint(l,code);refresh();});});lay.addTo(g);}
+      if(r.truncated)toast('Hay muchos: acércate para ver todos');}
+    catch(e){toast(e.message,'err');}finally{busy(false);}refresh();};
+  const finish=ok=>{g.remove();bar.close();back(ok);};
+  const lvBtns=UNITS.filter(u=>!u.par||u.k==='mun').map(u=>[u.label,()=>{lvl=u;load();},'']);
+  bar=zbar('',[...lvBtns,['Listo',()=>finish(true),'primary'],['Cancelar',()=>finish(false)]]);load();}
+function openUnits({tap=false,buf=0}={}){return new Promise(res=>{
+  const st={lvl:'mun',sel:{dep:new Map(),mun:new Map(),ver:new Map(),vig:new Map()}};let ok=false;
+  const dlg=()=>{
+    const U=UNITS.find(u=>u.k===st.lvl);const tabs=el('div',{class:'inl',style:'flex-wrap:wrap'},...UNITS.map(u=>el('button',{class:'btn sm'+(u.k===st.lvl?' primary':''),onclick:()=>{st.lvl=u.k;nav();dlg();}},u.label+(st.sel[u.k].size?` (${st.sel[u.k].size})`:''))));
+    const info=el('small',{class:'muted'},''),q=el('input',{type:'search',placeholder:'Buscar por nombre o código…',style:'width:100%'}),list=el('div',{class:'zl'});let rows=null,shown=[];
+    const draw=()=>{list.innerHTML='';if(rows===null){list.append(el('small',{class:'muted'},U.par&&!U.par.opt&&!st.sel[U.par.k].size?`Elige primero uno o más ${UNITS.find(u=>u.k===U.par.k).label.toLowerCase()} (pestaña correspondiente).`:'Cargando…'));return;}
+      const t=q.value.trim().toLowerCase();shown=rows.filter(r=>!t||(r.l+' '+r.sub+' '+r.v).toLowerCase().includes(t));
+      for(const r of shown.slice(0,500)){const c=el('input',{type:'checkbox'});c.checked=st.sel[U.k].has(r.v);c.onchange=()=>{c.checked?st.sel[U.k].set(r.v,r.l):st.sel[U.k].delete(r.v);sum.textContent='Elegido: '+unitsLabel(st);};list.append(el('label',{class:'inl'},c,el('span',{},r.l),el('small',{class:'muted'},(r.sub?r.sub+' · ':'')+r.v)));}
+      if(shown.length>500)list.append(el('small',{class:'muted'},`Mostrando 500 de ${shown.length}. Escribe para filtrar.`));};
+    const nav=()=>{st.nav=true;h.close();};
+    const sum=el('small',{style:'font-weight:600'},'Elegido: '+unitsLabel(st));const bufI=el('input',{type:'number',value:String(buf),min:'0',step:'0.5',style:'width:90px'});
+    q.addEventListener('input',draw);
+    const body=el('div',{class:'form'},el('p',{class:'desc'},'Marca departamentos, municipios o veredas. Para veredas elige antes sus municipios. También puedes tocarlos en el mapa. Fuentes: MinAmbiente, Corpocaldas e IGAC (catastro).'),tabs,info,q,
+      el('div',{class:'inl'},el('button',{class:'btn sm',onclick:()=>{shown.forEach(r=>st.sel[U.k].set(r.v,r.l));draw();sum.textContent='Elegido: '+unitsLabel(st);}},'Marcar los listados'),el('button',{class:'btn sm',onclick:()=>{st.sel[U.k].clear();draw();sum.textContent='Elegido: '+unitsLabel(st);}},'Limpiar este nivel'),
+        el('button',{class:'btn sm',onclick:()=>{nav();unitsTap(st,U,()=>setTimeout(dlg,60));}},'👆 Tocar en el mapa')),list,sum,el('div',{class:'frow'},el('label',{},'Margen extra (km)'),bufI));
+    const h=sheet({title:'Unidades de Colombia',width:560,body,onClose:()=>{if(st.nav){st.nav=false;return;}if(!ok)res(null);},
+      actions:[{label:'Cancelar'},{label:'Usar estas unidades',primary:true,cb:async()=>{if(!UNITS.some(u=>st.sel[u.k].size)){toast('Elige al menos una unidad','err');return false;}ok=true;try{res(await unitsZone(st,Math.max(0,parseFloat(bufI.value)||0)));}catch(e){toast(e.message,'err');res(null);}}}]});
+    info.textContent='Cargando…';unitRows(U,st).then(r=>{rows=r;info.textContent=r?`${r.length} en la lista`:'';draw();}).catch(e=>{info.textContent=e.message;});draw();};
+  if(tap){const U=UNITS[1];unitsTap(st,U,async okk=>{if(!okk||!UNITS.some(u=>st.sel[u.k].size)){res(null);return;}try{res(await unitsZone(st,buf));}catch(e){toast(e.message,'err');res(null);}});}
+  else dlg();});}
+/* ---------- elegir zona ---------- */
+function pickZone({title='Zona de descarga',noView=false}={}){return new Promise(res=>{
+  let picked=false,mode='view';
+  const lays=S.layers.filter(l=>l.fc?.features.length);const pre=(S.active&&S.active.sel?.size?S.active:lays.find(l=>l.sel.size))||lays[0];
+  const opts=[['view','🖥','Vista actual del mapa','Lo que ves ahora en pantalla'],['rect','▭','Dibujar un rectángulo','Toca dos esquinas en el mapa'],['poly','⬠','Dibujar un polígono','Toca los vértices en el mapa'],
+    ['sel','✔','Objetos seleccionados de una capa','Los municipios, veredas o predios que seleccionaste en el mapa o en la tabla de atributos'],['lay','▦','Una capa completa','Toda la extensión de una capa cargada'],
+    ['co','🇨🇴','Departamentos, municipios o veredas','Elige de una lista de Colombia'],['tap','👆','Tocar municipios en el mapa','Tócalos uno a uno sobre el mapa']];
+  if(ZN.last)opts.push(['last','↺','Última zona: '+ZN.last.name,zKm(ZN.last.km2)+' km²']);
+  const laySel=selIn(lays.map(l=>[String(l.id),l.name+(l.sel.size?` · ${l.sel.size} seleccionados`:'')]),pre?String(pre.id):'',()=>{});laySel.style.width='100%';
+  const layRow=el('div',{class:'frow',hidden:true},el('label',{},'Capa'),laySel);const bufI=el('input',{type:'number',value:'0',min:'0',step:'0.5',style:'width:90px'});
+  const btns=opts.map(([k,ic0,t,d])=>{const b=el('button',{class:'zopt'+(k===mode?' on':''),onclick:()=>{mode=k;btns.forEach(x=>x.classList.toggle('on',x===b));layRow.hidden=!(k==='sel'||k==='lay');}},el('span',{class:'zi'},ic0),el('span',{},el('b',{},t),el('small',{},d)));return b;});
+  const h=sheet({title,width:520,body:el('div',{class:'form'},...btns,layRow,el('div',{class:'frow'},el('label',{},'Margen extra alrededor (km)'),bufI)),onClose:()=>{if(!picked)res(null);},
+    actions:[{label:'Cancelar'},{label:'Continuar',primary:true,cb:async()=>{
+      const buf=Math.max(0,parseFloat(bufI.value)||0);let z=null;const fin=z0=>{if(z0)ZN.last=z0;res(z0||null);};
+      if(mode==='sel'||mode==='lay'){const l=S.layers.find(x=>String(x.id)===laySel.value);if(!l){toast('No hay capas cargadas','err');return false;}
+        const fs=mode==='sel'?l.fc.features.filter(f=>l.sel.has(f._fid)):l.fc.features;if(!fs.length){toast('Esa capa no tiene objetos seleccionados. Selecciónalos con la herramienta Seleccionar o en la tabla.','err');return false;}
+        picked=true;busy('Preparando zona…');await sleep(30);try{z=zoneFromFeatures(fs,mode==='sel'?`Selección de «${l.name}» (${fs.length})`:`Capa «${l.name}»`,buf);}finally{busy(false);}if(!z){toast('Esa capa no tiene geometrías','err');picked=false;return false;}fin(z);return;}
+      if(mode==='last'){picked=true;fin(ZN.last);return;}
+      picked=true;
+      if(mode==='view'){fin(zoneMake(zoneView().geom,'Vista actual',buf));return;}
+      setTimeout(async()=>{let zz=null;
+        if(mode==='rect'||mode==='poly'){zz=await zoneDraw(mode);if(zz&&buf>0)zz=zoneMake(zz.exact,zz.name,buf);}
+        else zz=await openUnits({tap:mode==='tap',buf});fin(zz);},150);}}]});});}
+/* ---------- valores distintos de un campo remoto ---------- */
+async function agsDistinct(url,field,{where='1=1',zone}={}){
+  try{const j=await agsGet(agsClean(url)+'/query',agsSpatial({where,outFields:field,returnDistinctValues:'true',returnGeometry:'false',orderByFields:field,f:'json'},{zone}));
+    const v=(j.features||[]).map(f=>f.attributes?.[field]).filter(x=>x!=null&&x!=='');if(v.length)return[...new Set(v)];}catch(e){}
+  const r=await agsFetchLayer(url,{where,zone,fields:field,geom:false,max:60000});return[...new Set(r.features.map(f=>f.properties?.[field]).filter(x=>x!=null&&x!==''))].sort();}
+/* ---------- tocar objetos de una capa remota ---------- */
+function pickRemoteOnMap(url,meta,done){
+  const oid=meta.objectIdField||(meta.fields||[]).find(f=>f.type==='esriFieldTypeOID')?.name||'OBJECTID';const disp=meta.displayField&&meta.displayField!==oid?meta.displayField:null;
+  const g=L.layerGroup().addTo(map);const ids=new Map();let bar;const layers=[];
+  const paint=(l,id)=>l.setStyle?l.setStyle(ids.has(id)?{color:'#e5532d',weight:2.5,fillColor:'#e5532d',fillOpacity:.5}:{color:'#2b5fb8',weight:1.2,fillColor:'#3a6fd8',fillOpacity:.1}):null;
+  const refresh=()=>bar.set(`${ids.size} elegidos · toca los objetos del mapa`);
+  const fin=ok=>{g.remove();bar.close();done(ok?[...ids.keys()]:null);};
+  bar=zbar('Cargando objetos visibles…',[['Todos los visibles',()=>{layers.forEach(([l,id])=>{ids.set(id,1);paint(l,id);});refresh();}],['Limpiar',()=>{ids.clear();layers.forEach(([l,id])=>paint(l,id));refresh();}],['Listo',()=>fin(true),'primary'],['Cancelar',()=>fin(false)]]);
+  (async()=>{busy('Cargando objetos visibles…');try{const b=map.getBounds();const gen=Math.max(.0003,mPerPx(map.getCenter().lat)*2/111320);
+    const r=await agsFetchLayer(url,{bbox:[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],fields:[oid,disp].filter(Boolean).join(','),generalize:gen,max:2500});
+    for(const f of r.features){const id=f.properties?.[oid];if(id==null||!f.geometry)continue;const lay=L.geoJSON(f,{pane:zpane(),pointToLayer:(ft,ll)=>L.circleMarker(ll,{radius:7,pane:zpane()})});
+      lay.eachLayer(l=>{layers.push([l,id]);paint(l,id);if(disp&&f.properties[disp]!=null)l.bindTooltip(String(f.properties[disp]),{sticky:true});l.on('click',ev=>{L.DomEvent.stopPropagation(ev);ids.has(id)?ids.delete(id):ids.set(id,1);paint(l,id);refresh();});});lay.addTo(g);}
+    if(r.truncated)toast('Hay muchos objetos: acércate para elegir con precisión');refresh();}
+  catch(e){toast(e.message,'err');}finally{busy(false);}})();}
+/* ---------- cargador remoto con opciones ---------- */
+async function openRemoteLoad(opt){
+  const url=agsClean(opt.url);let meta;busy('Leyendo la capa…');
+  try{meta=await agsGet(url,{f:'json'});}catch(e){busy(false);toast(e.message,'err');return;}busy(false);
+  if(!meta.fields&&!meta.geometryType){toast('Esa dirección no es una capa numerada','err');return;}
+  const R=opt.st||{mode:'all',zone:null,where:'',field:null,vals:[],ids:[],gen:meta.geometryType==='esriGeometryPolygon',max:50000};
+  if(!opt.st&&ZN.pending){R.mode='zone';R.zone=ZN.pending;ZN.pending=null;}
+  const fieldsOk=(meta.fields||[]).filter(f=>!/Geometry|Blob|Raster|GlobalID|GUID/.test(f.type));if(!R.field)R.field=(fieldsOk.find(f=>/nom|name|mun|depart|vereda|codigo/i.test(f.name))||fieldsOk[0]||{}).name;
+  const oidName=meta.objectIdField||fieldsOk.find(f=>f.type==='esriFieldTypeOID')?.name||'OBJECTID';
+  const modes=[['all','Todo el servicio'],['view','Solo lo que se ve en el mapa'],['zone','Una zona (dibujar, selección, municipios…)'],['vals','Objetos que elijo por valores (municipio, vereda…)'],['tap','Objetos que elijo tocando el mapa']];
+  const mSel=selIn(modes,R.mode,v=>{R.mode=v;vis();count();});mSel.style.width='100%';
+  const zTxt=el('small',{class:'muted'},''),zBtn=el('button',{class:'btn sm',onclick:async()=>{h.close();const z=await pickZone();if(z){R.zone=z;R.mode='zone';}openRemoteLoad({...opt,st:R});}},'Elegir zona…');
+  const fSel=selIn(fieldsOk.map(f=>[f.name,f.alias&&f.alias!==f.name?`${f.alias} (${f.name})`:f.name]),R.field,v=>{R.field=v;R.vals=[];vis();count();});fSel.style.width='100%';
+  const vTxt=el('small',{class:'muted'},''),vBtn=el('button',{class:'btn sm',onclick:async()=>{busy('Leyendo valores…');let vals;try{vals=await agsDistinct(url,R.field,{});}catch(e){busy(false);toast(e.message,'err');return;}busy(false);
+      checkList({title:'Elegir valores de «'+R.field+'»',items:vals.map(v=>({v:String(v),l:String(v)})),sel:R.vals.map(String),note:'Se descargarán solo los objetos con estos valores.',onOk:s=>{R.vals=s;R.mode='vals';mSel.value='vals';vis();count();}});}},'Elegir valores…');
+  const tTxt=el('small',{class:'muted'},''),tBtn=el('button',{class:'btn sm',onclick:()=>{h.close();pickRemoteOnMap(url,meta,ids=>{if(ids){R.ids=ids;R.mode='tap';}openRemoteLoad({...opt,st:R});});}},'👆 Tocar en el mapa…');
+  const wI=el('input',{type:'text',value:R.where,placeholder:"Filtro SQL opcional, p. ej. depto = 'CALDAS'",style:'width:100%'});wI.addEventListener('change',()=>{R.where=wI.value.trim();count();});
+  const gSw=switchEl(R.gen,v=>{R.gen=v;});const maxI=el('input',{type:'number',value:String(R.max),min:'1',max:'200000',style:'width:110px'});maxI.addEventListener('change',()=>{R.max=clamp(parseInt(maxI.value)||50000,1,200000);});
+  const cTxt=el('div',{class:'zcount'},'');
+  const rZ=el('div',{class:'frow'},el('label',{},'Zona'),el('div',{class:'inl'},zBtn,zTxt)),rV=el('div',{class:'frow'},el('label',{},'Campo'),fSel,el('div',{class:'inl'},vBtn,vTxt)),rT=el('div',{class:'frow'},el('label',{},'Objetos'),el('div',{class:'inl'},tBtn,tTxt));
+  const vis=()=>{rZ.hidden=R.mode!=='zone';rV.hidden=R.mode!=='vals';rT.hidden=R.mode!=='tap';zTxt.textContent=R.zone?zLabel(R.zone):'Aún no eliges zona';vTxt.textContent=R.vals.length?`${R.vals.length} valores elegidos`:'Ninguno elegido';tTxt.textContent=R.ids.length?`${R.ids.length} objetos elegidos`:'Ninguno elegido';};
+  const query=()=>{const q={where:R.where||'1=1'};
+    if(R.mode==='view'){const b=map.getBounds();q.bbox=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()];}
+    else if(R.mode==='zone'){if(!R.zone)return null;q.zone=R.zone;}
+    else if(R.mode==='vals'){if(!R.vals.length)return null;const f=fieldsOk.find(x=>x.name===R.field);const num=f&&/Integer|Double|Single|OID/.test(f.type);q.where=`(${q.where}) AND ${R.field} IN (${R.vals.map(v=>num&&!isNaN(+v)?+v:uq(v)).join(',')})`;}
+    else if(R.mode==='tap'){if(!R.ids.length)return null;q.ids=R.ids;}return q;};
+  let ct=0;const count=()=>{const my=++ct;const q=query();if(!q){cTxt.textContent=R.mode==='all'?'Pulsa «Contar» para ver cuántos objetos hay.':'Elige primero qué descargar.';if(R.mode==='all')doCount(my);return;}doCount(my);};
+  const doCount=async my=>{const q=query()||{where:'1=1'};cTxt.textContent='Contando…';try{const n=q.ids?q.ids.length:await agsCount(url,q);if(my!==ct)return;cTxt.textContent=`${n.toLocaleString('es-CO')} objetos coinciden`+(n>R.max?` · ⚠ se descargarán solo los primeros ${R.max.toLocaleString('es-CO')} (sube el máximo o reduce la zona)`:n>20000?' · descarga grande: puede tardar':'');cTxt.dataset.n=n;}catch(e){if(my===ct)cTxt.textContent='No pude contar: '+e.message;}};
+  const isMap=/MapServer/i.test(url);
+  const body=el('div',{class:'form'},el('p',{class:'desc'},`«${opt.name||meta.name}» · ${(meta.geometryType||'tabla').replace('esriGeometry','')} · ${(meta.fields||[]).length} campos. Elige qué traer: así no cargas todo.`),
+    el('div',{class:'frow'},el('label',{},'Qué descargar'),mSel),rZ,rV,rT,el('div',{class:'frow'},el('label',{},'Filtro SQL (opcional)'),wI),
+    el('div',{class:'inl',style:'justify-content:space-between'},el('span',{style:'font-weight:600;font-size:12.5px'},'Generalizar geometrías (≈50 m, más ligero)'),gSw),el('div',{class:'frow'},el('label',{},'Máximo de objetos'),maxI),
+    cTxt,el('button',{class:'btn sm',onclick:()=>count()},'Contar de nuevo'));
+  const h=sheet({title:'Cargar capa de servicio',width:560,body,actions:[{label:'Cancelar'},
+    ...(isMap?[{label:'Ver sin descargar',cb:()=>{const m=url.match(/^(.*)\/rest\/services\/(.+)\/MapServer\/(\d+)$/i);if(!m){toast('No puedo derivar el servicio WMS','err');return false;}
+      addOverlay({kind:'wms',name:opt.name||meta.name,url:`${m[1]}/services/${m[2]}/MapServer/WMSServer`,opts:{layers:m[3],format:'image/png',version:'1.3.0'},attr:'Fuente del servicio'});}}]:[]),
+    {label:'Descargar',primary:true,cb:async()=>{const q=query();if(!q){toast('Primero elige qué descargar','err');return false;}
+      try{busy('Descargando…');const r=await agsFetchLayer(url,{...q,max:R.max,generalize:R.gen?0.0005:0,onProgress:(n,t)=>busy(`Descargando «${opt.name||meta.name}»… ${n.toLocaleString('es-CO')}${t?' de '+t.toLocaleString('es-CO'):''}`)});busy(false);
+        if(!r.features.length){toast('No se encontraron objetos con esas opciones','err');return false;}
+        const suf=R.mode==='zone'&&R.zone?` · ${R.zone.name}`:R.mode==='vals'?' (elegidos)':R.mode==='tap'?' (elegidos)':'';
+        const l=addLayer({name:((opt.name||meta.name)+suf).slice(0,80),features:r.features,crs:'EPSG:4326',silent:true});setActive(l);zoomLayer(l);toast(`«${l.name}»: ${r.features.length.toLocaleString('es-CO')} objetos${r.truncated?' (límite alcanzado)':''}`,'ok');opt.onDone&&opt.onDone(l);}
+      catch(e){busy(false);toast(e.message,'err');return false;}}}]});
+  vis();if(R.mode!=='all'||true)count();}
+/* ---------- selección por valores en una capa local ---------- */
+function selByValues(L0){L0=L0||S.active;if(!L0){toast('Elige una capa','err');return;}const fs=fieldsOf(L0);if(!fs.length){toast('La capa no tiene campos','err');return;}
+  const sel=selIn(fs.map(f=>[f,f]),fs.find(f=>/nom|mun|depart|vereda|cod/i.test(f))||fs[0],()=>{});sel.style.width='100%';
+  sheet({title:'Seleccionar por valores',width:420,body:el('div',{class:'form'},el('p',{class:'desc'},'Elige un campo y luego marca los valores (por ejemplo, los municipios que quieres).'),el('div',{class:'frow'},el('label',{},'Campo'),sel)),actions:[{label:'Cancelar'},{label:'Elegir valores…',primary:true,cb:()=>{
+    const f=sel.value,cnt=new Map();L0.fc.features.forEach(x=>{const v=x.properties?.[f];if(v!=null&&v!=='')cnt.set(String(v),(cnt.get(String(v))||0)+1);});
+    const items=[...cnt.entries()].sort((a,b)=>a[0].localeCompare(b[0],'es',{numeric:true})).map(([v,n])=>({v,l:v,sub:n+' objetos'}));
+    const cur=new Set();L0.fc.features.forEach(x=>{if(L0.sel.has(x._fid))cur.add(String(x.properties?.[f]));});
+    setTimeout(()=>checkList({title:'Valores de «'+f+'»',items,sel:[...cur],onOk:s=>{const S1=new Set(s);const n=selectByIds(L0,x=>S1.has(String(x.properties?.[f])),'new');toast(`${n} objetos seleccionados`,'ok');}}),80);}}]});}
+/* ---------- menú de acciones con la selección ---------- */
+function selectionMenu(L0,anchor){L0=L0||S.active;if(!L0)return;
+  const z=()=>{const fs=L0.fc.features.filter(f=>L0.sel.has(f._fid));if(!fs.length){toast('No hay objetos seleccionados en «'+L0.name+'»','err');return null;}return zoneFromFeatures(fs,`Selección de «${L0.name}» (${fs.length})`);};
+  popMenu(anchor,[{label:'Seleccionar por valores…',icon:'select',cb:()=>selByValues(L0)},{sep:1},
+    {label:'Descargar OpenStreetMap solo de la selección',icon:'globe',cb:()=>{const zz=z();if(zz){ZN.pending=zz;openOsm();}}},
+    {label:'Cargar capas de Colombia solo dentro de la selección…',icon:'globe',cb:()=>{const zz=z();if(zz){ZN.pending=zz;openColombia();}}},
+    {label:'Descargar el mapa base de la selección…',icon:'download',cb:()=>{const zz=z();if(zz){ZN.pending=zz;openRasterDl();}}},
+    {label:'Hacer zoom a la selección',icon:'search',cb:()=>zoomLayer(L0,false,true)}]);}
+
+/* =====================================================================
+   Colombia · catálogo de cartografía base y catastro, buscador de la
+   cartografía básica IGAC (1:500.000 → 1:1.000), descarga de imagen del
+   mapa base por zona (GeoTIFF / PNG georreferenciado) y prueba de conexiones.
+   ===================================================================== */
+const IGAC_REST='https://mapas.igac.gov.co/server/rest/services';
+const CATS='https://services2.arcgis.com/RVvWzU3lgJISqdke/ArcGIS/rest/services';
+const catL=(srv,n)=>`${CATS}/${srv}/FeatureServer/${n}`;
+const CAT_LAYERS=[[14,'Terreno rural (predios)'],[7,'Terreno urbano (predios)'],[5,'Manzanas urbanas'],[12,'Construcciones rurales'],[3,'Construcciones urbanas'],[11,'Veredas'],[16,'Sectores rurales'],[8,'Sectores urbanos'],[2,'Perímetros urbanos'],[0,'Nomenclatura vial urbana'],[1,'Nomenclatura domiciliaria urbana'],[10,'Nomenclatura vial rural'],[9,'Nomenclatura domiciliaria rural']];
+const CO_CAT=[
+ {grp:'Límites político-administrativos',items:[
+  {t:'Departamentos',url:MADS_URL+'/0',name:'Departamentos',d:'Límites departamentales con código DANE (MinAmbiente).'},
+  {t:'Municipios (más de 1.100)',url:MADS_URL+'/1',name:'Municipios',d:'Límites municipales con código y nombre (MinAmbiente). Elige los que necesites por valores o tocándolos.'},
+  {t:'Veredas de Caldas (Corpocaldas 2025)',url:CORPO_MV+'/4',name:'Veredas de Caldas',d:'Veredas con nombre y municipio. Solo Caldas.'},
+  {t:'Veredas de todo el país (catastro IGAC)',url:catL('Base_Catastral_Publica_del_Gestor_IGAC_10_2026',11),name:'Veredas catastro IGAC',d:'Veredas del catastro por código. Filtra por municipio con «valores».'}]},
+ {grp:'Catastro de Colombia · base catastral pública del IGAC (corte 31 de octubre de 2026)',note:'Cobertura: municipios cuyo gestor catastral es el IGAC. Gran volumen: descarga por zona o por municipio/vereda elegidos.',items:
+  CAT_LAYERS.map(([n,l])=>({t:l,url:catL('Base_Catastral_Publica_del_Gestor_IGAC_10_2026',n),name:'Catastro · '+l,d:n===14||n===7?'Polígonos de predios con código catastral.':''}))},
+ {grp:'Catastro · otros cortes 2026 (IGAC)',items:[
+  ['CATASTRO_PUBLICO_31092026','30 de septiembre'],['CATASTRO_PUBLICO_31082026','31 de agosto'],['Base_Catastral_Publica_del_Gestor_IGAC_06_2026','30 de junio']].flatMap(([s,c])=>[{t:`Corte ${c} · terreno rural`,url:catL(s,14),name:`Catastro ${c} · terreno rural`,d:''},{t:`Corte ${c} · terreno urbano`,url:catL(s,7),name:`Catastro ${c} · terreno urbano`,d:''}])},
+ {grp:'Catastro · dato fundamental nacional (IGAC)',items:[[1,'Terreno rural'],[4,'Terreno urbano'],[3,'Manzanas urbanas'],[0,'Construcción rural'],[2,'Construcción urbana']].map(([n,l])=>({t:l,url:`${IGAC_REST}/Dato_Fundamental_Catastro/MapServer/${n}`,name:'Catastro IGAC · '+l,d:'Capa nacional del dato fundamental. También se puede ver sin descargar.'}))},
+ {grp:'Zonas homogéneas (vigencias 2026, IGAC)',items:[[15,'Zonas homogéneas físicas rurales'],[11,'Zonas homogéneas geoeconómicas rurales'],[16,'Zonas homogéneas físicas urbanas'],[13,'Zonas homogéneas geoeconómicas urbanas']].map(([n,l])=>({t:l,url:catL('Zonas_Homogeneas_Gestor_IGAC_Vigencias_2026',n),name:l,d:''}))},
+ {grp:'Servicios temáticos (elige la capa)',items:[
+  {t:'Cartografía nacional 1:100.000: curvas de nivel',svc:IGAC_REST+'/Curvas_de_nivel_100k/MapServer',d:'Curvas de nivel IGAC.'},
+  {t:'Cartografía nacional 1:100.000: transporte',svc:IGAC_REST+'/Datos_Fundamentales_Transporte_100k/MapServer',d:'Vías y red de transporte.'},
+  {t:'Cartografía nacional 1:500.000: transporte',svc:IGAC_REST+'/Datos_Fundamentales_Transporte_500K/MapServer',d:''},
+  {t:'Cuerpos de agua 1:500.000',svc:IGAC_REST+'/Dato_Fundamental_Cuerpos_de_Agua_500k/MapServer',d:''},
+  {t:'Pendientes de Colombia (IGAC)',svc:IGAC_REST+'/ordenamientoterritorial/pendientescolombia/MapServer',d:''},
+  {t:'Áreas protegidas RUNAP (MinAmbiente)',url:'https://geo.minambiente.gov.co/server/rest/services/OTL/OTL_Area_Protegida/MapServer/0',name:'Áreas protegidas RUNAP',d:''},
+  {t:'Ambiente: POMCAS, reservas forestales, biodiversidad (IGAC)',svc:IGAC_REST+'/ambiente/pomcas/MapServer',d:''},
+  {t:'Observatorio inmobiliario: municipios y manzanas (IGAC)',svc:IGAC_REST+'/ObservatorioInmobiliario/MunicipiosOIC/FeatureServer',d:''}]}];
+/* ---- lista de capas de un servicio, con «cargar todas» ---- */
+async function openServiceLayers(svcUrl,title){
+  busy('Leyendo el servicio…');let j;try{j=await agsGet(agsClean(svcUrl),{f:'json'});}catch(e){busy(false);toast(e.message,'err');return;}busy(false);
+  const ls=(j.layers||[]).filter(l=>!(l.subLayerIds&&l.subLayerIds.length));if(!ls.length){toast('El servicio no tiene capas descargables','err');return;}
+  const base=agsClean(svcUrl);const q=el('input',{type:'search',placeholder:'Buscar capa…',style:'width:100%'}),list=el('div',{class:'zl'});
+  const draw=()=>{list.innerHTML='';const t=q.value.trim().toLowerCase();for(const l of ls.filter(x=>!t||x.name.toLowerCase().includes(t)))list.append(el('div',{class:'cat-it'},el('div',{class:'ci-t'},el('b',{},l.name),el('small',{},'Capa '+l.id+(l.geometryType?' · '+l.geometryType.replace('esriGeometry',''):''))),el('button',{class:'btn sm primary',onclick:()=>{ZN.coZone&&(ZN.pending=ZN.coZone);openRemoteLoad({url:base+'/'+l.id,name:l.name});}},'Cargar…')));};
+  q.addEventListener('input',draw);draw();
+  sheet({title:title||j.mapName||'Servicio',width:560,body:el('div',{class:'form'},el('p',{class:'desc'},`${ls.length} capas. Cada una se puede traer completa, por zona, por valores o tocando el mapa.`),q,list),
+    actions:[{label:'Cerrar'},{label:'Descargar todas en una zona…',primary:true,cb:()=>{setTimeout(async()=>{const z=await pickZone({title:'Zona para todas las capas'});if(!z)return;let ok=0;
+      try{for(const l of ls){busy(`«${l.name}»…`);try{const r=await agsFetchLayer(base+'/'+l.id,{zone:z,max:50000,generalize:l.geometryType==='esriGeometryPolygon'?0.0003:0,onProgress:n=>busy(`«${l.name}»… ${n}`)});if(r.features.length){addLayer({name:`${l.name} · ${z.name}`.slice(0,80),features:r.features,crs:'EPSG:4326',silent:true});ok++;}}catch(e){console.warn(l.name,e);}}}
+      finally{busy(false);}toast(ok?`${ok} capas descargadas en la zona`:'No había objetos en esa zona',ok?'ok':'err');renderLayers();},150);}}]});}
+/* ---- cartografía básica IGAC (952 servicios por escala y plancha) ---- */
+let IGAC_CARTO=null;
+async function openIgacCarto(){
+  if(!IGAC_CARTO){busy('Leyendo el catálogo del IGAC…');try{const j=await agsGet(IGAC_REST+'/carto',{f:'json'});IGAC_CARTO=(j.services||[]).filter(s=>s.type==='MapServer').map(s=>{const n=s.name.replace(/^carto\//,'');const m=n.match(/^carto(\d+)(.*)$/);return{name:s.name,label:m?m[2]:n,esc:m?(m[1].length>6?m[1].slice(0,6):m[1]):'otras'};});}catch(e){busy(false);toast(e.message,'err');return;}busy(false);}
+  const escs=[...new Set(IGAC_CARTO.map(x=>x.esc))].sort((a,b)=>(+b||0)-(+a||0));
+  const fmt=e=>/^\d+$/.test(e)?'1:'+(+e).toLocaleString('es-CO'):e;
+  const sc=selIn([['',`Todas las escalas (${IGAC_CARTO.length})`],...escs.map(e=>[e,`${fmt(e)} (${IGAC_CARTO.filter(x=>x.esc===e).length})`])],'',()=>draw());sc.style.width='100%';
+  const q=el('input',{type:'search',placeholder:'Escribe el municipio o la plancha (p. ej. manizales, salamina)…',style:'width:100%'}),list=el('div',{class:'zl',style:'max-height:340px'});
+  const draw=()=>{list.innerHTML='';const t=q.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');const r=IGAC_CARTO.filter(x=>(!sc.value||x.esc===sc.value)&&(!t||x.label.toLowerCase().includes(t)));
+    for(const x of r.slice(0,150))list.append(el('div',{class:'cat-it'},el('div',{class:'ci-t'},el('b',{},x.label||x.name),el('small',{},fmt(x.esc))),el('button',{class:'btn sm primary',onclick:()=>openServiceLayers(`${IGAC_REST}/${x.name}/MapServer`,x.label)},'Abrir')));
+    if(r.length>150)list.append(el('small',{class:'muted'},`Mostrando 150 de ${r.length}. Escribe para filtrar.`));if(!r.length)list.append(el('small',{class:'muted'},'Sin resultados.'));};
+  q.addEventListener('input',draw);draw();
+  sheet({title:'Cartografía básica IGAC',width:560,body:el('div',{class:'form'},el('p',{class:'desc'},'Servicios oficiales del IGAC por escala. Las escalas 1:1.000 y 1:2.000 son las más detalladas (cascos urbanos y centros poblados).'),sc,q,list),actions:[{label:'Cerrar',primary:true}]});}
+/* ---- ventana principal: Colombia ---- */
+function openColombia(){
+  if(ZN.pending){ZN.coZone=ZN.pending;ZN.pending=null;}
+  const zTxt=el('small',{class:'muted'},'');const upd=()=>{zTxt.textContent=ZN.coZone?'Las cargas irán dentro de: '+zLabel(ZN.coZone):'Sin zona: cada capa te preguntará qué traer.';};upd();
+  const zb=el('button',{class:'btn sm',onclick:async()=>{h.close();const z=await pickZone({title:'Zona para las descargas'});if(z)ZN.coZone=z;openColombia();}},'Elegir zona…'),zx=el('button',{class:'btn sm',onclick:()=>{ZN.coZone=null;upd();}},'Quitar zona');
+  const body=el('div',{class:'form'},el('p',{class:'desc'},'Cartografía base, catastro y límites de Colombia. Toca «Cargar…» para elegir qué traer (todo, una zona, municipios o veredas concretos, o tocándolos en el mapa).'),
+    el('div',{class:'frow'},el('label',{},'Zona de trabajo'),el('div',{class:'inl'},zb,zx),zTxt),
+    el('div',{class:'inl',style:'flex-wrap:wrap'},el('button',{class:'btn',onclick:openIgacCarto},'🗺 Cartografía básica IGAC (1:500.000 → 1:1.000)'),el('button',{class:'btn',onclick:()=>typeof corpoSearch==='function'&&corpoSearch()},'🌿 Capas de Corpocaldas'),el('button',{class:'btn',onclick:openRasterDl},'🖼 Mapa base de una zona (imagen)')));
+  for(const g of CO_CAT){body.append(el('div',{class:'grp'},g.grp));if(g.note)body.append(el('small',{class:'muted'},g.note));
+    for(const it of g.items)body.append(el('div',{class:'cat-it'},el('div',{class:'ci-t'},el('b',{},it.t),it.d?el('small',{},it.d):null),
+      el('button',{class:'btn sm primary',onclick:()=>{if(it.svc)openServiceLayers(it.svc,it.t);else{if(ZN.coZone)ZN.pending=ZN.coZone;openRemoteLoad({url:it.url,name:it.name});}}},it.svc?'Abrir…':'Cargar…')));}
+  body.append(el('small',{class:'muted'},'Fuentes: IGAC, MinAmbiente, Corpocaldas. Requiere internet; los servicios pertenecen a sus entidades y pueden cambiar.'));
+  const h=sheet({title:'Colombia · cartografía base y catastro',width:640,body,actions:[{label:'Cerrar',primary:true}]});}
+/* ---------- imagen del mapa base / capa web por zona ---------- */
+const MERC=20037508.342789244;
+const mx=lon=>lon*MERC/180,my=lat=>Math.log(Math.tan((90+lat)*Math.PI/360))*6378137;
+const tX=(lon,z)=>(lon+180)/360*Math.pow(2,z)*256,tY=(lat,z)=>{const s=Math.sin(lat*Math.PI/180);return(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*Math.pow(2,z)*256;};
+const PRJ_3857='PROJCS["WGS 84 / Pseudo-Mercator",GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563,AUTHORITY["EPSG","7030"]],AUTHORITY["EPSG","6326"]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]],PROJECTION["Mercator_1SP"],PARAMETER["central_meridian",0],PARAMETER["scale_factor",1],PARAMETER["false_easting",0],PARAMETER["false_northing",0],UNIT["metre",1],AXIS["X",EAST],AXIS["Y",NORTH],EXTENSION["PROJ4","+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +wktext +no_defs"],AUTHORITY["EPSG","3857"]]';
+function buildGeoTiff(rgba,w,h,X,Y,res){ /* arma el archivo completo (14 etiquetas) */
+  const N=14,ifdOff=8,ifdLen=2+N*12+4,bps=ifdOff+ifdLen,scale=bps+8,tie=scale+24,gk=tie+48,keys=new Uint16Array([1,1,0,3,1024,0,1,1,1025,0,1,1,3072,0,1,3857]);let data=gk+keys.byteLength;if(data%2)data++;
+  const buf=new ArrayBuffer(data+rgba.length),dv=new DataView(buf),u8=new Uint8Array(buf);u8[0]=0x49;u8[1]=0x49;dv.setUint16(2,42,true);dv.setUint32(4,ifdOff,true);
+  let p=ifdOff;dv.setUint16(p,N,true);p+=2;const tag=(t,ty,c,v)=>{dv.setUint16(p,t,true);dv.setUint16(p+2,ty,true);dv.setUint32(p+4,c,true);if(ty===3&&c===1)dv.setUint16(p+8,v,true);else dv.setUint32(p+8,v,true);p+=12;};
+  tag(256,4,1,w);tag(257,4,1,h);tag(258,3,4,bps);tag(259,3,1,1);tag(262,3,1,2);tag(273,4,1,data);tag(277,3,1,4);tag(278,4,1,h);tag(279,4,1,rgba.length);tag(284,3,1,1);tag(338,3,1,2);tag(33550,12,3,scale);tag(33922,12,6,tie);tag(34735,3,keys.length,gk);dv.setUint32(p,0,true);
+  for(let i=0;i<4;i++)dv.setUint16(bps+i*2,8,true);[res,res,0].forEach((v,i)=>dv.setFloat64(scale+i*8,v,true));[0,0,0,X,Y,0].forEach((v,i)=>dv.setFloat64(tie+i*8,v,true));keys.forEach((v,i)=>dv.setUint16(gk+i*2,v,true));u8.set(rgba,data);return buf;}
+async function fetchBitmap(url){for(let t=0;t<2;t++){try{const r=await fetch(url,{mode:'cors'});if(!r.ok)throw 0;const ct=r.headers.get('content-type')||'';if(/xml|html|json/.test(ct))throw new Error('El servidor devolvió un aviso en vez de imagen');return await createImageBitmap(await r.blob());}catch(e){if(t)return null;await sleep(300);}}return null;}
+function openRasterDl(){
+  let Z=ZN.pending||zoneView('Vista actual');ZN.pending=null;
+  const srcs=[];for(const[k,b] of Object.entries(BASEMAPS))if(b.url)srcs.push({id:'b:'+k,label:'Mapa base · '+b.name,kind:'xyz',url:b.url,sub:b.sub,max:b.max||19,over:b.over});
+  for(const o of S.overlays)srcs.push({id:'o:'+o.id,label:'Capa web · '+o.name,kind:o.kind,url:o.url,opts:o.opts,max:o.opts?.max||19,sub:o.opts?.sub});
+  const srcSel=selIn(srcs.map(s=>[s.id,s.label]),'b:'+(BASEMAPS[S.basemap]?.url?S.basemap:'osm'),()=>upd());srcSel.style.width='100%';
+  const zTxt=el('div',{class:'zcount'}),info=el('div',{class:'zcount'}),zSel=selIn([['0','…']],'0',()=>upd()),wSel=selIn([['1024','1.024 px'],['2048','2.048 px'],['4096','4.096 px (máximo)']],'2048',()=>upd());zSel.style.width=wSel.style.width='100%';
+  const rowZ=el('div',{class:'frow'},el('label',{},'Nivel de detalle (zoom)'),zSel),rowW=el('div',{class:'frow'},el('label',{},'Tamaño de la imagen (lado largo)'),wSel);
+  const clipSw=switchEl(false),lblSw=switchEl(true),addSw=switchEl(false);const cap=IS_IOS?16e6:40e6;
+  const geo=()=>{const [w,s,e,n]=Z.bbox;return{w,s,e,n};};
+  const plan=()=>{const src=srcs.find(x=>x.id===srcSel.value),{w,s,e,n}=geo();
+    if(src.kind==='wms'){const dx=mx(e)-mx(w),dy=my(n)-my(s),W=+wSel.value,k=dx>=dy?W/dx:W/dy;const pw=Math.max(16,Math.round(dx*k)),ph=Math.max(16,Math.round(dy*k));return{src,wms:true,pw,ph,res:dx/pw,tiles:1,x0:0,y0:0,z:0};}
+    const z=+zSel.value||Math.min(src.max,15);const x0=Math.floor(tX(w,z)),x1=Math.ceil(tX(e,z)),y0=Math.floor(tY(n,z)),y1=Math.ceil(tY(s,z));const pw=x1-x0,ph=y1-y0;
+    const tiles=(Math.floor((x1-1)/256)-Math.floor(x0/256)+1)*(Math.floor((y1-1)/256)-Math.floor(y0/256)+1);return{src,wms:false,pw,ph,z,x0,y0,tiles,res:2*MERC/(256*Math.pow(2,z))};};
+  const fillZ=()=>{const src=srcs.find(x=>x.id===srcSel.value);rowZ.hidden=src.kind==='wms';rowW.hidden=src.kind!=='wms';if(src.kind==='wms')return;const cur=zSel.value;zSel.innerHTML='';const {w,s,e,n}=geo();let best=0,def=0;
+    for(let z=Math.max(3,0);z<=src.max;z++){const px=(tX(e,z)-tX(w,z))*(tY(s,z)-tY(n,z));if(px<=cap)best=z;if(px<=6e6)def=z;}
+    for(let z=Math.max(3,best-6);z<=Math.min(src.max,best+2);z++){const px=Math.round((tX(e,z)-tX(w,z))*(tY(s,z)-tY(n,z)));const t=Math.ceil((tX(e,z)-tX(w,z))/256+1)*Math.ceil((tY(s,z)-tY(n,z))/256+1);const res=2*MERC/(256*Math.pow(2,z))*Math.cos((s+n)/2*Math.PI/180);zSel.append(el('option',{value:z},`Zoom ${z} · ${res<1?res.toFixed(2):res<10?res.toFixed(1):Math.round(res)} m/px · ≈${t} teselas${px>cap?' · demasiado grande':''}`));}
+    zSel.value=[...zSel.options].some(o=>o.value===cur)?cur:String(Math.min(src.max,def||best));};
+  const upd=()=>{zTxt.textContent=zLabel(Z);fillZ();const p=plan();const mb=p.pw*p.ph*4/1048576;info.textContent=`Imagen de ${p.pw.toLocaleString('es-CO')} × ${p.ph.toLocaleString('es-CO')} px (${(p.pw*p.ph/1e6).toFixed(1)} Mpx)`+(p.wms?'':` · ${p.tiles} teselas`)+(p.pw*p.ph>cap?' · ⚠ demasiado grande: baja el detalle o elige una zona más pequeña':'');info.dataset.bad=p.pw*p.ph>cap||p.pw<2||p.ph<2?'1':'';};
+  const zBtn=el('button',{class:'btn sm',onclick:async()=>{h.close();const z=await pickZone({title:'Zona de la imagen'});if(z)Z=z;ZN.pending=Z;openRasterDl();}},'Elegir zona…');
+  const body=el('div',{class:'form'},el('p',{class:'desc'},'Guarda como imagen georreferenciada (para QGIS, ArcGIS Pro o Felt) solo la zona que elijas, en vez de cargar todo el mapa.'),
+    el('div',{class:'frow'},el('label',{},'Fuente'),srcSel),el('div',{class:'frow'},el('label',{},'Zona'),el('div',{class:'inl'},zBtn),zTxt),rowZ,rowW,info,
+    el('div',{class:'inl',style:'justify-content:space-between'},el('span',{style:'font-weight:600;font-size:12.5px'},'Recortar a la forma de la zona (fuera, transparente)'),clipSw),
+    el('div',{class:'inl',style:'justify-content:space-between'},el('span',{style:'font-weight:600;font-size:12.5px'},'Incluir etiquetas si el mapa las tiene'),lblSw),
+    el('div',{class:'inl',style:'justify-content:space-between'},el('span',{style:'font-weight:600;font-size:12.5px'},'Añadir la imagen al mapa al terminar'),addSw),
+    el('small',{class:'muted'},'Salida: .zip con GeoTIFF (EPSG:3857), PNG con archivo de georreferencia (.wld/.prj) y nota de fuente. Respeta las condiciones de uso de cada proveedor.'));
+  const h=sheet({title:'Descargar imagen de una zona',width:560,body,actions:[{label:'Cancelar'},{label:'Descargar',primary:true,cb:async()=>{
+    if(info.dataset.bad){toast('La imagen es demasiado grande o vacía: baja el detalle o reduce la zona','err');return false;}
+    const p=plan(),src=p.src,{w,s,e,n}=geo();const cv=document.createElement('canvas');cv.width=p.pw;cv.height=p.ph;const ctx=cv.getContext('2d',{willReadFrequently:true});
+    try{busy('Preparando…');
+      const toPx=(lon,lat)=>p.wms?[(mx(lon)-mx(w))/p.res,(my(n)-my(lat))/p.res]:[tX(lon,p.z)-p.x0,tY(lat,p.z)-p.y0];
+      if(clipSw.value){ctx.beginPath();const g=Z.exact.geometry,add=poly=>poly.forEach(r=>{r.forEach((c,i)=>{const [x,y]=toPx(c[0],c[1]);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();});g.type==='Polygon'?add(g.coordinates):g.coordinates.forEach(add);ctx.clip('evenodd');}
+      let failed=0,done=0;
+      if(p.wms){const o=src.opts||{},v=o.version||'1.3.0';const u=`${src.url.split('?')[0]}?service=WMS&request=GetMap&version=${v}&layers=${encodeURIComponent(o.layers||'')}&styles=&format=image/png&transparent=true&${v==='1.3.0'?'crs':'srs'}=EPSG:3857&bbox=${mx(w)},${my(s)},${mx(e)},${my(n)}&width=${p.pw}&height=${p.ph}`;
+        busy('Pidiendo la imagen al servicio…');const bm=await fetchBitmap(u);if(!bm)throw new Error('El servicio WMS no devolvió la imagen (revisa la capa o reduce el tamaño)');ctx.drawImage(bm,0,0,p.pw,p.ph);}
+      else{const urls=[src.url];if(src.over&&lblSw.value)urls.push(src.over);
+        for(const base of urls){const jobs=[];const tx0=Math.floor(p.x0/256),ty0=Math.floor(p.y0/256),tx1=Math.floor((p.x0+p.pw-1)/256),ty1=Math.floor((p.y0+p.ph-1)/256),nT=Math.pow(2,p.z);
+          for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++)if(ty>=0&&ty<nT)jobs.push([((tx%nT)+nT)%nT,ty,tx]);
+          let i=0;const total=jobs.length;await Promise.all(Array.from({length:6},async()=>{while(i<jobs.length){const [x,y,rawx]=jobs[i++];const bm=await fetchBitmap(tileSub(base,x,y,p.z,src.sub));done++;busy(`Descargando teselas ${Math.min(done,total*urls.length)} de ${total*urls.length}…`);if(bm)ctx.drawImage(bm,rawx*256-p.x0,y*256-p.y0);else failed++;}}));}}
+      busy('Armando archivos…');await sleep(20);
+      const X0=p.wms?mx(w):p.x0*p.res-MERC,Y0=p.wms?my(n):MERC-p.y0*p.res;
+      const png=await new Promise(r=>cv.toBlob(r,'image/png'));const nm=(src.label.replace(/^.*· /,'')+' '+Z.name).replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,50).replace(/ +/g,'_')||'mapa';
+      const zip=new JSZip();zip.file(nm+'.png',png);zip.file(nm+'.wld',[p.res,0,0,-p.res,X0+p.res/2,Y0-p.res/2].map(v=>v.toFixed(8)).join('\n')+'\n');zip.file(nm+'.prj',PRJ_3857);
+      if(p.pw*p.ph<=12e6){const id=ctx.getImageData(0,0,p.pw,p.ph);zip.file(nm+'.tif',buildGeoTiff(new Uint8Array(id.data.buffer),p.pw,p.ph,X0,Y0,p.res));}
+      zip.file('LEEME.txt',`Imagen generada con GeoLab (Karen C Peláez)\nFuente: ${src.label}\nZona: ${Z.name}\nSistema: EPSG:3857 (WGS 84 / Pseudo-Mercator)\nTamaño: ${p.pw} x ${p.ph} px · ${p.res.toFixed(3)} m/px\nFecha: ${new Date().toISOString().slice(0,10)}\nRespeta las condiciones de uso y la atribución del proveedor del mapa.\n`);
+      saveFile(await zip.generateAsync({type:'blob',compression:'DEFLATE'}),nm+'.zip');
+      if(addSw.value){const url=URL.createObjectURL(png);const ll=L.latLngBounds([s,w],[n,e]);const ov=L.imageOverlay(url,ll,{opacity:1,zIndex:4}).addTo(map);ov.setZIndex(4);}
+      busy(false);toast(`Imagen guardada (${(p.pw*p.ph/1e6).toFixed(1)} Mpx)`+(failed?` · ${failed} teselas sin respuesta quedaron vacías`:''),failed?'':'ok');}
+    catch(err){busy(false);console.error(err);toast(err.message||String(err),'err');return false;}}}]});
+  upd();}
+/* ---------- limitar una capa web a una zona ---------- */
+async function ovLimit(o,clear){const z=clear?null:await pickZone({title:'Limitar la capa a una zona'});if(!clear&&!z)return;
+  const op=o.opts||{};const bounds=z?L.latLngBounds([z.bbox[1],z.bbox[0]],[z.bbox[3],z.bbox[2]]):undefined;if(o.lf)map.removeLayer(o.lf);
+  o.lf=o.kind==='wms'?L.tileLayer.wms(o.url,{layers:op.layers,format:op.format||'image/png',transparent:true,version:op.version||'1.3.0',attribution:o.attr,crossOrigin:true,maxZoom:22,uppercase:false,bounds}):L.tileLayer(o.url,{attribution:o.attr,maxZoom:22,maxNativeZoom:op.max||19,subdomains:op.sub||'abc',crossOrigin:true,bounds});
+  o.zone=z;o.lf.setOpacity(o.opacity);o.lf.setZIndex(5+S.overlays.indexOf(o));if(o.visible)o.lf.addTo(map);toast(z?'La capa se carga solo dentro de la zona':'Límite quitado','ok');}
+/* ---------- prueba de conexiones ---------- */
+const CONN=[
+ ['Imágenes satelitales (Esri)',ESRI+'World_Imagery/MapServer/tile/5/12/9'],['Nombres de lugares (Esri)',ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/5/12/9'],
+ ['Calles (OpenStreetMap)','https://tile.openstreetmap.org/5/9/15.png'],['Relieve 3D (AWS Terrarium)','https://s3.amazonaws.com/elevation-tiles-prod/terrarium/5/9/15.png'],
+ ['Tipografía del globo 3D (MapLibre)','https://demotiles.maplibre.org/font/Open%20Sans%20Regular,Arial%20Unicode%20MS%20Regular/0-255.pbf'],
+ ['OpenStreetMap vectorial (Overpass)',OSM_SERVERS[0]+'?data='+encodeURIComponent('[out:json][timeout:5];node(1);out;')],
+ ['IGAC · cartografía básica',IGAC_REST+'/carto?f=json'],['IGAC · catastro nacional',IGAC_REST+'/Dato_Fundamental_Catastro/MapServer?f=json'],
+ ['IGAC · catastro público 2026',CAT_IGAC+'?f=json'],['MinAmbiente · municipios',MADS_URL+'/1?f=json'],['Corpocaldas',CORPO.base+'/CartografiaBase/MapServer?f=json']];
+async function connProbe(u){const c=new AbortController(),t0=performance.now(),to=setTimeout(()=>c.abort(),10000);
+  try{const r=await fetch(u,{signal:c.signal});const b=await r.blob();const ms=Math.round(performance.now()-t0);if(!r.ok)return{ok:false,msg:'HTTP '+r.status};
+    if(/json/.test(b.type)){try{const j=JSON.parse(await b.text());if(j.error)return{ok:false,msg:String(j.error.message||j.error).slice(0,70)};}catch(e){}}
+    return{ok:true,msg:ms+' ms'};}
+  catch(e){return{ok:false,msg:e.name==='AbortError'?'sin respuesta (10 s)':'bloqueado o sin red'};}finally{clearTimeout(to);}}
+function openConnTest(){
+  const rows=CONN.map(([n,u])=>{const st=el('span',{class:'cn-s'},'⏳');return{n,u,st,row:el('div',{class:'cn-r'},el('span',{},n),st)};});
+  const run=async()=>{rows.forEach(r=>{r.st.textContent='⏳';r.st.className='cn-s';});await Promise.all(rows.map(async r=>{const x=await connProbe(r.u);r.st.textContent=(x.ok?'✔ ':'✖ ')+x.msg;r.st.className='cn-s '+(x.ok?'ok':'bad');}));};
+  sheet({title:'Prueba de conexiones',width:520,body:el('div',{class:'form'},el('p',{class:'desc'},'Comprueba desde este dispositivo y esta red si responden los servidores que usa GeoLab (mapas base, relieve 3D, IGAC, catastro, Corpocaldas).'),...rows.map(r=>r.row),el('small',{class:'muted'},'Si alguno falla: cambia de red (algunas redes o VPN bloquean mapas) o inténtalo de nuevo más tarde.')),
+    actions:[{label:'Cerrar'},{label:'Probar de nuevo',primary:true,cb:()=>{run();return false;}}]});run();}
+
+/* =====================================================================
+   Tierra 3D · conexiones robustas: si un servidor de imágenes, nombres
+   o relieve deja de responder, se cambia solo a uno de respaldo.
+   ===================================================================== */
+const EARTH_ALT={
+  sat:{n:'las imágenes satelitales',alt:['https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}','https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg']},
+  ref:{n:'los nombres de lugares',alt:['https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}']},
+  osm:{n:'el mapa de calles',alt:['https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png']},
+  dem:{n:'el relieve',alt:['https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png']}};
+const EARTH_NET={fails:{},step:{},said:{}};
+function earthNetOk(e){if(e&&e.sourceId&&e.tile&&EARTH_NET.fails[e.sourceId])EARTH_NET.fails[e.sourceId]=0;}
+function earthNetErr(e){const id=e&&e.sourceId;if(!id||!EARTH_ALT[id]||!EARTH.map)return;
+  const n=EARTH_NET.fails[id]=(EARTH_NET.fails[id]||0)+1;if(n<8)return;EARTH_NET.fails[id]=0;
+  const cfg=EARTH_ALT[id],i=EARTH_NET.step[id]||0;
+  if(i<cfg.alt.length){EARTH_NET.step[id]=i+1;try{EARTH.map.getSource(id).setTiles([cfg.alt[i]]);toast(`Cambié ${cfg.n} a un servidor de respaldo`);}catch(err){console.warn(err);}return;}
+  if(!EARTH_NET.said[id]){EARTH_NET.said[id]=1;if(id==='dem'){try{EARTH.map.setTerrain(null);}catch(_){}toast('No pude cargar el relieve; se muestra el globo sin relieve. Revisa tu conexión.','err');}
+    else toast(`No pude cargar ${cfg.n}. Revisa tu conexión (botón 🔌).`,'err');}}
 
 /* =====================================================================
    Pantalla de acceso animada: la Tierra vista desde el espacio.
