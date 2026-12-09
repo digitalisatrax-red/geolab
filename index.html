@@ -6405,7 +6405,7 @@ function renderDocks(){renderBrowser();renderLayers();renderToolbox();}
 function renderBrowser(){
   const d=$('#dockBrowser');d.innerHTML='';d.append(dockHead('Explorador',[iconBtn('x','Cerrar panel',()=>togglePanel('browser',false),15)]));
   const tree=el('div',{class:'tree'});
-  const node=(key,icon,label,kids,col)=>{const open=DK.open[key]!==false;const row=el('div',{class:'trow',onclick:()=>{DK.open[key]=!open;renderBrowser();}},el('span',{class:'tw',html:ic(open?'chevD':'chevR',12)}),el('span',{class:'ti',style:col?`color:${col}`:'',html:ic(icon,16)}),el('span',{class:'tt'},label));tree.append(row);if(open)kids.forEach(k=>tree.append(k));};
+  const node=(key,icon,label,kids,col)=>{const open=DK.open[key]!==false;const row=el('div',{class:'trow','data-node':key,onclick:()=>{DK.open[key]=!open;renderBrowser();}},el('span',{class:'tw',html:ic(open?'chevD':'chevR',12)}),el('span',{class:'ti',style:col?`color:${col}`:'',html:ic(icon,16)}),el('span',{class:'tt'},label));tree.append(row);if(open)kids.forEach(k=>tree.append(k));};
   const leaf=(icon,label,cb,col)=>el('div',{class:'trow leaf',onclick:cb},el('span',{class:'tw'}),el('span',{class:'ti',style:col?`color:${col}`:'',html:ic(icon,16)}),el('span',{class:'tt'},label));
   node('fav','star','Favoritos',[leaf('folder','Abrir archivo del dispositivo…',()=>$('#fileIn').click(),'#d89b1b'),leaf('sparkles','Datos de ejemplo (Caldas)',loadSample,'#8a4fd8')],'#d4a017');
   node('xyz','map','Mosaicos XYZ (mapas base)',Object.entries(BASEMAPS).map(([k,b])=>leaf(S.basemap===k&&S.baseOn!==false?'check':'map',b.name,()=>{S.baseOn=true;setBasemap(k);},S.basemap===k?'#2e9d4f':'#6b7280')),'#2e9d4f');
@@ -8953,17 +8953,17 @@ const corpoOpen=(s,l,done)=>{if(ZN.coZone&&!ZN.pending)ZN.pending=ZN.coZone;retu
 /* ---- sección del Explorador ---- */
 function corpoSection(tree){
   const open=CORPO.open.root!==false;
-  const head=el('div',{class:'trow',onclick:()=>{CORPO.open.root=!open;renderBrowser();}},el('span',{class:'tw',html:ic(open?'chevD':'chevR',12)}),el('span',{class:'ti',style:'color:#2e9d4f',html:ic('globe',16)}),el('span',{class:'tt'},`Corpocaldas · ArcGIS REST (${CORPO.list.length})`));tree.append(head);if(!open)return;
-  const leaf=(depth,icon,label,cb,col,title)=>{const r=el('div',{class:'trow leaf',title:title||label,onclick:cb},...Array.from({length:depth},()=>el('span',{class:'tw'})),el('span',{class:'tw'}),el('span',{class:'ti',style:col?`color:${col}`:'',html:ic(icon,15)}),el('span',{class:'tt'},label));return r;};
+  const head=el('div',{class:'trow','data-co':'root',onclick:()=>{CORPO.open.root=!open;renderBrowser();}},el('span',{class:'tw',html:ic(open?'chevD':'chevR',12)}),el('span',{class:'ti',style:'color:#2e9d4f',html:ic('globe',16)}),el('span',{class:'tt'},`Corpocaldas · ArcGIS REST (${CORPO.list.length})`));tree.append(head);if(!open)return;
+  const leaf=(depth,icon,label,cb,col,title,dl)=>{const r=el('div',{class:'trow leaf',title:title||label,'data-co-l':dl,onclick:cb},...Array.from({length:depth},()=>el('span',{class:'tw'})),el('span',{class:'tw'}),el('span',{class:'ti',style:col?`color:${col}`:'',html:ic(icon,15)}),el('span',{class:'tt'},label));return r;};
   tree.append(leaf(1,'search','Buscar capas de Corpocaldas…',corpoSearch,'#d4a017'));
   for(const s of CORPO.list){const k=corpoUrl(s),isOpen=!!CORPO.open[k];
-    tree.append(el('div',{class:'trow',title:s.name+' · '+s.type,onclick:async()=>{CORPO.open[k]=!isOpen;renderBrowser();if(!isOpen&&!CORPO.cache[k]&&!CORPO.loading[k]){CORPO.loading[k]=1;try{await corpoLayers(s);}catch(e){CORPO.open[k]=false;toast('Corpocaldas: '+e.message,'err');}CORPO.loading[k]=0;renderBrowser();}}},
+    tree.append(el('div',{class:'trow','data-co-s':String(CORPO.list.indexOf(s)),title:s.name+' · '+s.type,onclick:async()=>{CORPO.open[k]=!isOpen;renderBrowser();if(!isOpen&&!CORPO.cache[k]&&!CORPO.loading[k]){CORPO.loading[k]=1;try{await corpoLayers(s);}catch(e){CORPO.open[k]=false;toast('Corpocaldas: '+e.message,'err');}CORPO.loading[k]=0;renderBrowser();}}},
       el('span',{class:'tw'}),el('span',{class:'tw',html:ic(isOpen?'chevD':'chevR',12)}),el('span',{class:'ti',style:'color:#3a6fd8',html:ic('layers',15)}),el('span',{class:'tt'},s.label)));
     if(!isOpen)continue;
     const ls=CORPO.cache[k];if(!ls){tree.append(el('div',{class:'trow leaf'},el('span',{class:'tw'}),el('span',{class:'tw'}),el('span',{class:'tw'}),el('span',{class:'tt',style:'color:var(--text2)'},'Cargando capas…')));continue;}
     const walk=(pid,d)=>{for(const l of ls.filter(x=>x.parent===pid)){
-      if(l.group){const gk=k+'#'+l.id,go=!!CORPO.open[gk];tree.append(el('div',{class:'trow',onclick:()=>{CORPO.open[gk]=!go;renderBrowser();}},...Array.from({length:d},()=>el('span',{class:'tw'})),el('span',{class:'tw',html:ic(go?'chevD':'chevR',12)}),el('span',{class:'ti',style:'color:#d89b1b',html:ic('folder',15)}),el('span',{class:'tt'},l.name)));if(go)walk(l.id,d+1);}
-      else tree.append(leaf(d,'download',l.name,()=>corpoOpen(s,l),'#6b7280','Toca para elegir qué descargar de «'+l.name+'»'));}};
+      if(l.group){const gk=k+'#'+l.id,go=!!CORPO.open[gk];tree.append(el('div',{class:'trow','data-co-g':gk,onclick:()=>{CORPO.open[gk]=!go;renderBrowser();}},...Array.from({length:d},()=>el('span',{class:'tw'})),el('span',{class:'tw',html:ic(go?'chevD':'chevR',12)}),el('span',{class:'ti',style:'color:#d89b1b',html:ic('folder',15)}),el('span',{class:'tt'},l.name)));if(go)walk(l.id,d+1);}
+      else tree.append(leaf(d,'download',l.name,()=>corpoOpen(s,l),'#6b7280','Toca para elegir qué descargar de «'+l.name+'»',CORPO.list.indexOf(s)+'/'+l.id));}};
     walk(-1,2);}
 }
 {const _rb=renderBrowser;renderBrowser=function(){_rb();const t=$('#dockBrowser .tree');if(t)corpoSection(t);};}
@@ -8991,6 +8991,38 @@ async function corpoSearch(cb){
     if(made.length){try{zoomLayer(made[0]);}catch(e){}cb&&typeof cb==='function'&&cb(made);}}}]});
   try{cat=await corpoCatalog((n,t)=>{info.textContent=`Leyendo el catálogo de Corpocaldas… ${n}/${t}`;});}catch(e){info.textContent='No pude leer el catálogo: '+e.message;return;}
   draw();}
+
+/* ---- menú rápido (clic derecho / mantener pulsado) en el Explorador ---- */
+const ctxCopy=async t=>{try{await navigator.clipboard.writeText(t);}catch(e){const a=el('textarea',{style:'position:fixed;opacity:0'});a.value=t;document.body.append(a);a.select();try{document.execCommand('copy');}catch(_){}a.remove();}toast('Dirección copiada','ok');};
+function corpoWms(s,l){const m=(corpoUrl(s)+'/'+l.id).match(/^(.*)\/rest\/services\/(.+)\/MapServer\/(\d+)$/i);if(!m){toast('Este servicio no se puede ver como WMS (solo MapServer)','err');return;}
+  addOverlay({kind:'wms',name:l.name,url:`${m[1]}/services/${m[2]}/MapServer/WMSServer`,opts:{layers:m[3],format:'image/png',version:'1.3.0'},attr:'Corpocaldas'});}
+function corpoSvcLayersAll(s){return CORPO.cache[corpoUrl(s)]||[];}
+function treeMenuItems(row){
+  if(row.dataset.coL){const[si,id]=row.dataset.coL.split('/').map(Number),s=CORPO.list[si],l=(corpoSvcLayersAll(s).find(x=>x.id===id))||{id,name:'Capa '+id},url=corpoUrl(s)+'/'+id;
+    const act=S.layers.some(x=>x.fc?.features.length);
+    return[{hd:l.name},{label:'Descargar con filtros…',icon:'download',cb:()=>corpoOpen(s,l)},{label:'Descargar completa',icon:'download',cb:()=>{ZN.coZone=null;corpoLoad(s,l).then(L0=>{if(L0)try{zoomLayer(L0);}catch(e){}});}},
+      {label:'Descargar solo dentro de la capa activa',icon:'select',disabled:!act,cb:()=>{const z=zoneFromActive();if(!z)return;ZN.pending=z;corpoOpen(s,l);}},{label:'Descargar solo la vista actual',icon:'zoomlayer',cb:()=>{ZN.pending=zoneView('Vista actual');corpoOpen(s,l);}},{sep:1},
+      {label:'Ver sin descargar (WMS)',icon:'map',cb:()=>corpoWms(s,l)},{label:'Copiar dirección de la capa',icon:'src',cb:()=>ctxCopy(url)},{label:'Abrir descripción en el navegador',icon:'globe',cb:()=>window.open(url,'_blank','noopener')}];}
+  if(row.dataset.coG){const gk=row.dataset.coG,go=!!CORPO.open[gk];return[{hd:'Carpeta'},{label:go?'Contraer':'Expandir',icon:go?'chevR':'chevD',cb:()=>{CORPO.open[gk]=!go;renderBrowser();}}];}
+  if(row.dataset.coS!==undefined){const s=CORPO.list[+row.dataset.coS],k=corpoUrl(s),isOpen=!!CORPO.open[k],ls=CORPO.cache[k];
+    return[{hd:s.label||s.name},{label:isOpen?'Contraer':'Expandir',icon:isOpen?'chevR':'chevD',cb:()=>row.click()},{label:'Actualizar lista de capas',icon:'gear',cb:async()=>{delete CORPO.cache[k];CORPO.open[k]=true;renderBrowser();try{await corpoLayers(s);}catch(e){toast('Corpocaldas: '+e.message,'err');}renderBrowser();}},
+      {label:'Buscar en este servicio…',icon:'search',cb:()=>corpoSearch()},{sep:1},{label:'Copiar dirección del servicio',icon:'src',cb:()=>ctxCopy(k)},{label:'Abrir en el navegador',icon:'globe',cb:()=>window.open(k,'_blank','noopener')},
+      ls?{label:`Capas: ${ls.filter(x=>!x.group).length}`,disabled:true}:null];}
+  if(row.dataset.co==='root'){const o=CORPO.open.root!==false;return[{hd:'Corpocaldas'},{label:o?'Contraer':'Expandir',icon:o?'chevR':'chevD',cb:()=>{CORPO.open.root=!o;renderBrowser();}},{label:'Contraer todos los servicios',icon:'collapse',cb:()=>{for(const s of CORPO.list)CORPO.open[corpoUrl(s)]=false;renderBrowser();}},
+    {label:'Buscar capas…',icon:'search',cb:()=>corpoSearch()},{label:'Elegir zona de descarga…',icon:'select',cb:async()=>{const z=await pickZone({title:'Zona para las capas de Corpocaldas'});if(z){ZN.coZone=z;toast('Zona: '+zLabel(z),'ok');}}},
+    {label:'Usar la capa activa como zona',icon:'select',disabled:!S.layers.some(x=>x.fc?.features.length),cb:()=>{const z=zoneFromActive();if(z){ZN.coZone=z;toast('Zona: '+zLabel(z),'ok');}}},{label:'Quitar zona',icon:'x',disabled:!ZN.coZone,cb:()=>{ZN.coZone=null;toast('Sin zona','ok');}},
+    {label:'Actualizar catálogo de capas',icon:'gear',cb:()=>{CORPO.cat=null;try{localStorage.removeItem('gl_corpo_cat');}catch(e){}toast('Se leerá de nuevo al buscar','ok');}}];}
+  if(row.dataset.node){const key=row.dataset.node,o=DK.open[key]!==false;return[{label:o?'Contraer':'Expandir',icon:o?'chevR':'chevD',cb:()=>{DK.open[key]=!o;renderBrowser();}},{label:'Expandir todo',icon:'expand',cb:()=>{$$('#dockBrowser .trow[data-node]').forEach(r=>DK.open[r.dataset.node]=true);renderBrowser();}},{label:'Contraer todo',icon:'collapse',cb:()=>{$$('#dockBrowser .trow[data-node]').forEach(r=>DK.open[r.dataset.node]=false);renderBrowser();}}];}
+  if(row.classList.contains('leaf')){return[{label:'Abrir',icon:'download',cb:()=>row.click()}];}
+  return null;}
+function treeCtx(e){const row=e.target.closest&&e.target.closest('#dockBrowser .trow');if(!row)return;const it=treeMenuItems(row);if(!it)return;e.preventDefault();e.stopPropagation();popMenu({getBoundingClientRect:()=>({left:e.clientX,right:e.clientX,top:e.clientY,bottom:e.clientY})},it.filter(Boolean));}
+document.addEventListener('contextmenu',treeCtx,true);
+/* iPad: mantener pulsado ~0,5 s abre el mismo menú */
+{let tm=0,sx=0,sy=0,fired=0;const clr=()=>{clearTimeout(tm);tm=0;};
+ document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||!e.target.closest||!e.target.closest('#dockBrowser .trow'))return;sx=e.clientX;sy=e.clientY;fired=0;clr();tm=setTimeout(()=>{fired=1;treeCtx({target:e.target,clientX:sx,clientY:sy,preventDefault(){},stopPropagation(){}});},550);},true);
+ document.addEventListener('pointermove',e=>{if(tm&&Math.hypot(e.clientX-sx,e.clientY-sy)>8)clr();},true);
+ document.addEventListener('pointerup',clr,true);document.addEventListener('pointercancel',clr,true);
+ document.addEventListener('click',e=>{if(fired&&e.target.closest&&e.target.closest('#dockBrowser .trow')){e.stopPropagation();e.preventDefault();fired=0;}},true);}
 
 /* =====================================================================
    Google Earth Engine: entra con tu cuenta de Google, pega código del
