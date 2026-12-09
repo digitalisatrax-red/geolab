@@ -1385,6 +1385,18 @@ body.pan-drag{cursor:grabbing;-webkit-user-select:none;user-select:none}body.pan
 
 #left>.pg-r{right:0}#right>.pg-l{left:0}
 
+/* --- agarres más grandes y siempre visibles (iPad / lápiz) --- */
+.pg-v{width:26px}.pg-v i{width:6px;height:64px;background:#9aa3b2;opacity:.85;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+.pg-h{height:26px}.pg-h i{height:6px;width:64px;background:#9aa3b2;opacity:.85;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+.pg-l{left:-13px}.pg-r{right:-13px}.pg-t{top:-13px}.pg-b{bottom:-13px}
+#left>.pg-r{right:-13px}#right>.pg-l{left:-13px}
+#left>.pg-h{height:22px;margin:-11px 0}
+.v3side>.pg-l{left:-13px}.ge-panel>.pg-r{right:-13px}
+.pg-c{width:34px;height:34px}.pg-c i{width:12px;height:12px;background:#9aa3b2}
+.pgrip:active i,.pgrip.on i{background:#2d6cdf;opacity:1}
+body.pan-drag{cursor:col-resize;-webkit-user-select:none;user-select:none}
+@media (pointer:coarse){.pg-v{width:36px}.pg-l{left:-18px}.pg-r{right:-18px}#left>.pg-r{right:-18px}#right>.pg-l{left:-18px}.pg-h{height:34px}#left>.pg-h{height:30px;margin:-15px 0}.pg-v i{width:8px;height:80px}.pg-h i{height:8px;width:80px}}
+
 </style>
 </head>
 <body>
