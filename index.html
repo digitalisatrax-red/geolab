@@ -10505,6 +10505,44 @@ function pxPanel(onChange){
 setTimeout(pxInit,400);
 
 /* =====================================================================
+   Menú rápido sobre el mapa: clic derecho (o mantener pulsado en el iPad)
+   encima de cualquier objeto de cualquier capa cargada (GeoJSON, shapefile,
+   GeoPackage, KML, descargas de servicios…).
+   ===================================================================== */
+const MCX={t:0,sx:0,sy:0,fired:0};
+const mcxLabel=(l,f)=>{const p=f.properties||{};for(const k of Object.keys(p)){if(/^(nombre|name|nom|nom_\w+|municipio|vereda|titulo|label|id)$/i.test(k)&&p[k]!=null&&p[k]!=='')return String(p[k]).slice(0,40);}
+  const k=Object.keys(p).find(x=>p[x]!=null&&p[x]!==''&&typeof p[x]!=='object');return k?String(p[k]).slice(0,40):'objeto '+(f._fid??'');};
+function mcxItems(ll,pt){
+  const hits=[];for(const l of [...S.layers].reverse()){if(!l.visible||l.gt==='none'||!l.fc?.features.length)continue;let hs=[];try{hs=hitTest(l,ll,16);}catch(e){}if(hs.length)hits.push({l,f:hs[0],n:hs.length});if(hits.length>=4)break;}
+  const items=[];const anchor={getBoundingClientRect:()=>({left:pt.x,right:pt.x,top:pt.y,bottom:pt.y})};
+  for(const{l,f,n}of hits){const lab=mcxLabel(l,f),inSel=l.sel.has(f._fid);
+    items.push({hd:`${l.name} · ${lab}${n>1?` (+${n-1})`:''}`});
+    items.push({label:'Ver atributos del objeto',icon:'table',cb:()=>{if(l!==S.active)setActive(l);showIdent([{layer:l,f}],map.latLngToContainerPoint(ll));}});
+    items.push({label:inSel?'Quitar de la selección':'Seleccionar este objeto',icon:'select',cb:()=>{if(l!==S.active)setActive(l);setSelection(l,[f._fid],'toggle');}});
+    items.push({label:'Acercar al objeto',icon:'zoomlayer',cb:()=>{const b=bboxOf(f);if(!b)return;if(b[0]===b[2]&&b[1]===b[3])map.setView([b[1],b[0]],Math.max(map.getZoom(),16));else map.fitBounds([[b[1],b[0]],[b[3],b[2]]],{padding:[40,40],maxZoom:19});}});
+    items.push({label:'Usar como zona de descarga',icon:'download',cb:()=>{const z=zoneFromFeatures([f],`«${l.name}» · ${mcxLabel(l,f)}`,0);if(z){ZN.last=z;ZN.pending=z;ZN.coZone=z;toast('Zona lista: '+zLabel(z)+'. Úsala al descargar una capa.','ok');}}});
+    items.push({label:'Guardar este objeto como…',icon:'download',cb:()=>{setSelection(l,[f._fid],'new');openExportDialog(l,{onlySel:true});}});
+    items.push({label:'Tabla de atributos de la capa',icon:'table',cb:()=>{setActive(l);openTable(l);}});
+    items.push({label:'Opciones de la capa…',icon:'gear',cb:()=>{setActive(l);setTimeout(()=>layerMenu(l,anchor),30);}});
+    items.push({sep:1});}
+  if(!hits.length)items.push({hd:'Aquí no hay objetos de capas visibles'});
+  items.push({label:`Copiar coordenadas (${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)})`,icon:'src',cb:()=>ctxCopy(`${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}`)});
+  items.push({label:'Centrar el mapa aquí',icon:'zoomlayer',cb:()=>map.panTo(ll)});
+  return items;}
+function mcxOpen(ll,pt){if(['measure','draw','edit'].includes(S.tool)||document.querySelector('.zbar'))return;popMenu({getBoundingClientRect:()=>({left:pt.x,right:pt.x,top:pt.y,bottom:pt.y})},mcxItems(ll,pt));}
+function mcxInit(){
+  if(typeof map==='undefined'||!map||MCX.on)return;MCX.on=1;const c=map.getContainer();
+  c.addEventListener('contextmenu',e=>{if(e.target.closest('.leaflet-control,.ident,#floatbar,.zbar'))return;e.preventDefault();e.stopPropagation();const r=c.getBoundingClientRect();const ll=map.containerPointToLatLng([e.clientX-r.left,e.clientY-r.top]);mcxOpen(ll,{x:e.clientX,y:e.clientY});},true);
+  const clr=()=>{clearTimeout(MCX.t);MCX.t=0;};
+  c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||e.isPrimary===false||e.target.closest('.leaflet-control,.ident,#floatbar,.zbar'))return;MCX.sx=e.clientX;MCX.sy=e.clientY;MCX.fired=0;clr();
+    MCX.t=setTimeout(()=>{MCX.fired=1;const r=c.getBoundingClientRect();mcxOpen(map.containerPointToLatLng([MCX.sx-r.left,MCX.sy-r.top]),{x:MCX.sx,y:MCX.sy});},600);},true);
+  c.addEventListener('pointermove',e=>{if(MCX.t&&Math.hypot(e.clientX-MCX.sx,e.clientY-MCX.sy)>8)clr();},true);
+  ['pointerup','pointercancel'].forEach(t=>c.addEventListener(t,clr,true));
+  c.addEventListener('touchstart',e=>{if(e.touches.length>1)clr();},{passive:true,capture:true});
+  c.addEventListener('click',e=>{if(MCX.fired){MCX.fired=0;e.stopPropagation();e.preventDefault();}},true);}
+setTimeout(mcxInit,600);
+
+/* =====================================================================
    Pantalla de acceso animada: la Tierra vista desde el espacio.
    Canvas 2D procedural (sin archivos de video): estrellas, globo de
    puntos con continentes reales, meridianos y paralelos, arcos de datos
