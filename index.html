@@ -6438,7 +6438,7 @@ function projectProps(){
 function setTheme(n){document.documentElement.dataset.theme=n;try{localStorage.setItem('gl_theme',n);}catch(e){}}
 function aboutDlg(){sheet({title:'Acerca de GeoLab',width:440,body:el('div',{style:'text-align:center;padding:6px 8px 10px'},el('div',{class:'about-ic',html:ic('layers',40)}),el('h3',{style:'margin:8px 0 2px'},'GeoLab'),el('div',{class:'muted'},'SIG vectorial ligero con interfaz tipo QGIS para macOS e iPadOS'),el('p',{style:'font-size:12.5px'},'Abre y exporta GeoJSON, Shapefile, KML/KMZ y CSV · SRC del proyecto y de capa (CTM12 · EPSG:9377) · tabla de atributos · simbología · caja de herramientas de procesos · asistente Gea.'),el('p',{class:'muted',style:'font-size:11.5px'},'Hecho con Leaflet, Turf.js, proj4js y JSZip. Todo se procesa en tu dispositivo. No es un producto de QGIS.'))});}
 const MENUS=[
- ['Proyecto',()=>[{label:'Nuevo',icon:'newproj',k:'⌘N',cb:newProject},{label:'Abrir…',icon:'folder',k:'⌘O',cb:()=>$('#fileIn').click()},{label:'Abrir proyecto QGIS (.qgz) desde OneDrive / iCloud…',icon:'folder',cb:()=>{toast('Elige el .qgz y, en la misma selección, el .gpkg o los datos (toca «Ubicaciones» para ir a OneDrive)','ok');pickQgisProject();}},{label:'Guardar como proyecto de QGIS (.qgz)…',icon:'save',cb:saveQgz},{label:'Exportar todas las capas (Shapefile .zip)…',icon:'download',cb:saveAllShp},{label:'Abrir proyecto de QGIS (.qgz / .qgs)…',icon:'layers',cb:pickQgisProject},{label:'Abrir datos de ejemplo',icon:'sparkles',cb:loadSample},{label:'Google Drive',icon:'drive',sub:driveMenuItems()},{sep:1},
+ ['Proyecto',()=>[{label:'Nuevo',icon:'newproj',k:'⌘N',cb:newProject},{label:'Proyectos recientes de GeoLab',icon:'folder',sub:recMenuItems()},{label:'Abrir…',icon:'folder',k:'⌘O',cb:()=>$('#fileIn').click()},{label:'Abrir proyecto QGIS (.qgz) desde OneDrive / iCloud…',icon:'folder',cb:()=>{toast('Elige el .qgz y, en la misma selección, el .gpkg o los datos (toca «Ubicaciones» para ir a OneDrive)','ok');pickQgisProject();}},{label:'Guardar como proyecto de QGIS (.qgz)…',icon:'save',cb:saveQgz},{label:'Exportar todas las capas (Shapefile .zip)…',icon:'download',cb:saveAllShp},{label:'Abrir proyecto de QGIS (.qgz / .qgs)…',icon:'layers',cb:pickQgisProject},{label:'Abrir datos de ejemplo',icon:'sparkles',cb:loadSample},{label:'Google Drive',icon:'drive',sub:driveMenuItems()},{sep:1},
    {label:'Guardar proyecto (.geolab)',icon:'save',k:'⌘S',cb:saveProject},{label:'Guardar como JSON legible (.geolab.json)',icon:'save',cb:saveProjectJson},{sep:1},{label:'Composiciones de mapa',icon:'layout',sub:compMenuItems()},{label:'Subir a Felt…',icon:'felt',cb:openFelt},{label:'Traer desde Felt…',icon:'felt',cb:openFeltImport},{label:'Ajustes de conexión con Felt…',icon:'felt',cb:openFeltSettings},{label:'Servicios ArcGIS REST…',icon:'globe',cb:openArcgis},{label:'Descargar OpenStreetMap…',icon:'globe',cb:openOsm},{label:'Colombia: cartografía base y catastro…',icon:'globe',cb:openColombia},{label:'Mapa base de una zona (imagen)…',icon:'download',cb:()=>openRasterDl()},{label:'Probar conexiones…',icon:'globe',cb:openConnTest},{label:'Visor 3D · sketch…',icon:'cube',cb:openViewer3D},{sep:1},{label:'Guardar capa como…',icon:'download',cb:()=>needLayer()&&openExportDialog()},{label:'Exportar mapa como imagen…',icon:'image',cb:openMapExport},{sep:1},{label:'Propiedades…',icon:'gear',k:'⇧⌘P',cb:projectProps}]],
  ['Editar',()=>[{label:'Seleccionar todos los objetos',icon:'selall',cb:()=>needLayer()&&setSelection(S.active,S.active.fc.features.map(f=>f._fid))},{label:'Deseleccionar todo',icon:'deselect',k:'⇧⌘A',cb:()=>needLayer()&&setSelection(S.active,[])},
    {label:'Invertir selección',icon:'inv',cb:()=>needLayer()&&setSelection(S.active,S.active.fc.features.filter(f=>!S.active.sel.has(f._fid)).map(f=>f._fid))},{label:'Seleccionar por expresión…',icon:'selexpr',k:'⌘F3',cb:()=>needLayer()&&openAlgDialog(algById('selexpr'),{input:S.active})},{sep:1},
@@ -10965,6 +10965,57 @@ function geaButton(){
   geaApply(off);
 }
 setTimeout(()=>{try{geaButton();}catch(e){}},900);
+
+/* =====================================================================
+   Proyectos recientes (formato propio .geolab).
+   Cada vez que guardas o abres un proyecto .geolab, GeoLab guarda además una copia
+   dentro de la app, para que lo encuentres aunque no recuerdes dónde lo descargaste.
+   ===================================================================== */
+const REC_MAX=10;
+const recList=()=>{try{return JSON.parse(localStorage.getItem('gl_recent')||'[]');}catch(e){return[];}};
+const recSetList=a=>{try{localStorage.setItem('gl_recent',JSON.stringify(a));}catch(e){}};
+const recFmtSize=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+const recFmtDate=t=>{try{return new Date(t).toLocaleString('es-CO',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});}catch(e){return String(t);}};
+async function recAdd(blob,name,src){
+  const list=recList().filter(r=>r.name!==name);const id='rec:'+Date.now().toString(36);
+  await idbSet(id,blob);
+  list.unshift({id,name,t:Date.now(),size:blob.size,layers:S.layers.length,src:src||'guardado'});
+  for(const old of list.splice(REC_MAX)){try{await idbDel(old.id);}catch(e){}}
+  /* si había otro con el mismo nombre, su copia vieja se borra */
+  recSetList(list);}
+async function recOpen(r){
+  try{const b=await idbGet(r.id);if(!b){toast('Esa copia ya no está en la app. Ábrela desde Archivos.','err');return;}
+    const fl=new File([b],r.name,{type:'application/octet-stream'});fl._skip=1;await openGeolabFile(fl);}
+  catch(e){toast('No pude abrirlo: '+e.message,'err');}}
+async function recDownload(r){
+  try{const b=await idbGet(r.id);if(!b){toast('Esa copia ya no está en la app','err');return;}saveFile(b,r.name);}catch(e){toast('No pude descargarlo: '+e.message,'err');}}
+async function recRemove(r){try{await idbDel(r.id);}catch(e){}recSetList(recList().filter(x=>x.id!==r.id));}
+function recMenuItems(){
+  const l=recList();
+  if(!l.length)return[{label:'(aún no hay proyectos guardados)',disabled:true},{sep:1},{label:'Cómo funciona…',cb:()=>recDialog()}];
+  return[...l.slice(0,6).map(r=>({label:`${r.name.replace(/\.geolab$/,'')} · ${recFmtDate(r.t)}`,icon:'folder',cb:()=>recOpen(r)})),{sep:1},{label:'Ver todos y buscar mi archivo…',icon:'folder',cb:()=>recDialog()}];}
+function recDialog(){
+  const body=el('div',{});
+  const draw=()=>{body.innerHTML='';const l=recList();
+    body.append(el('p',{style:'margin:0 0 10px;font-size:13.5px'},'Cada vez que guardas o abres un proyecto de GeoLab (.geolab), queda aquí una copia dentro de la app, aunque no recuerdes dónde lo descargaste.'));
+    if(!l.length){body.append(el('div',{class:'hlp-empty'},'Todavía no hay proyectos. Guarda uno con Proyecto ▸ Guardar proyecto (.geolab) y aparecerá aquí.'));}
+    for(const r of l){
+      body.append(el('div',{style:'border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px'},
+        el('div',{style:'font-weight:600;font-size:15px;word-break:break-word'},r.name),
+        el('div',{class:'muted',style:'font-size:12.5px;margin:2px 0 8px'},`${recFmtDate(r.t)} · ${recFmtSize(r.size)} · ${r.layers} capa(s) · ${r.src}`),
+        el('div',{style:'display:flex;flex-wrap:wrap;gap:8px'},
+          el('button',{class:'btn primary',style:'min-height:44px;padding:0 16px',onclick:()=>{document.querySelector('.sheet-bd .sheet-h button')?.click();recOpen(r);}},'Abrir'),
+          el('button',{class:'btn',style:'min-height:44px;padding:0 16px',onclick:()=>recDownload(r)},'Guardar copia en Archivos…'),
+          el('button',{class:'btn',style:'min-height:44px;padding:0 16px',onclick:async()=>{await recRemove(r);draw();}},'Quitar de la lista'))));}
+    body.append(el('p',{class:'muted',style:'font-size:12px;margin:8px 0 0'},'Las copias viven en el almacenamiento de la app en este dispositivo (hasta 10). Para tener un respaldo seguro, usa «Guardar copia en Archivos…» y elige OneDrive o iCloud Drive.'));};
+  draw();sheet({title:'Proyectos recientes de GeoLab',width:560,body,actions:[{label:'Cerrar',primary:true}]});}
+/* guardar y abrir registran el proyecto */
+saveGeolab=async function(){busy('Guardando proyecto…');await sleep(20);
+  try{const b=await geolabBlob();const nm=(S.projName||'proyecto').replace(/[^\p{L}\p{N} _-]/gu,'_')+'.geolab';
+    try{await recAdd(b,nm,'guardado');}catch(e){console.error(e);}
+    saveFile(b,nm);toast('Guardado. También queda en Proyecto ▸ Proyectos recientes','ok');}
+  catch(e){console.error(e);toast('No pude guardar: '+e.message,'err');}finally{busy(false);}};
+{const _o=openGeolabFile;openGeolabFile=async function(f){const r=await _o(f);try{if(f&&f.name&&!f._skip&&S.layers.length)await recAdd(f,f.name,'abierto');}catch(e){}return r;};}
 
 /* =====================================================================
    Pantalla de acceso animada: la Tierra vista desde el espacio.
