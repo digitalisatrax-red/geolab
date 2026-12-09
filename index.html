@@ -5526,6 +5526,8 @@ async function loadFiles(files){
   const gp=files.find(f=>/\.geolab$/i.test(f.name));if(gp&&typeof openGeolabFile==='function'){return openGeolabFile(gp);}const groups={},singles=[];
   for(const f of files){const n=f.name,ext=n.split('.').pop().toLowerCase(),base=n.replace(/\.[^.]+$/,'');
     if(['shp','dbf','prj','cpg','shx'].includes(ext))(groups[base]??={})[ext]=f;else singles.push({f,ext,base});}
+  for(const g of singles.filter(x=>x.ext==='gpkg')){try{await gpkgOpen(g.f);}catch(e){console.error(e);toast(`No pude abrir ${g.f.name}: ${e.message}`,'err');}}
+  for(let i=singles.length-1;i>=0;i--)if(singles[i].ext==='gpkg')singles.splice(i,1);
   busy('Leyendo archivos…');await sleep(30);
   try{
     for(const s of singles){try{await loadOne(s);}catch(e){console.error(e);toast(`No pude abrir ${s.f.name}: ${e.message}`,'err');}}
@@ -7207,7 +7209,7 @@ function qparse(doc,projFileName){
     if(type==='vector'){
       if(prov==='memory'){L.status='skip';L.note='capa temporal de QGIS (sin archivo)';}
       else{L.file=qdatafile(ds,prov);if(!L.file){L.status='skip';L.note='fuente no soportada ('+prov+')';}
-        else if(/\.gpkg$/i.test(L.file.split('|')[0])){L.gpkg=true;}
+        else if(/\.gpkg$/i.test(L.file.split('|')[0])){L.gpkg=true;L.gpkgLayer=(ds.match(/layername=([^|]+)/i)||[])[1]||'';}
         const st=qstyle(ml);L.sym=st.sym;L.gt=st.gt;if(st.note)L.note=st.note;}
     }else if(type==='raster'){
       if(/type=xyz/i.test(ds)){const q=new URLSearchParams(ds.replace(/&amp;/g,'&'));L.xyz={url:q.get('url'),max:+(q.get('zmax')||19)};}
@@ -7270,15 +7272,24 @@ function qlayouts(doc,proj){
 /* ---------- aplicar al proyecto GeoLab ---------- */
 const QGS={proj:null,files:[],win:null};
 function qfileKey(f){return qnorm(f.name.replace(/\.[^.]+$/,''));}
-function qmatch(L,files){ // busca el archivo de datos de la capa entre los suministrados
-  if(!L.file||L.status==='skip')return null;const want=qnorm(qbase(L.file));const ext=(L.file.match(/\.([a-z0-9]+)(\||$)/i)||[])[1]?.toLowerCase();
-  const cand=files.filter(f=>qfileKey(f)===want);
+const qpath=f=>String(f.webkitRelativePath||f.name||'').replace(/\\/g,'/').toLowerCase();
+function qscore(f,want){ // cuántos tramos finales de la ruta coinciden con la ruta del proyecto (para elegir entre carpetas)
+  const a=qpath(f).split('/').reverse(),b=String(want||'').replace(/\\/g,'/').toLowerCase().split('/').filter(x=>x&&x!=='.'&&x!=='..'&&!/^[a-z]:$/.test(x)).reverse();let n=0;
+  while(n<a.length&&n<b.length&&a[n]===b[n])n++;return n;}
+function qmatch(L,files){ // busca el archivo de datos de la capa entre los suministrados (en cualquier subcarpeta)
+  if(!L.file||L.status==='skip')return null;const src=L.file.split('|')[0],want=qnorm(qbase(L.file));const ext=(src.match(/\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase();
+  const rank=(a)=>[...a].sort((x,y)=>qscore(y,src)-qscore(x,src)||(y.size||0)-(x.size||0));
+  const cand=rank(files.filter(f=>qfileKey(f)===want));
   const pick=(...es)=>{for(const e of es){const f=cand.find(c=>c.name.toLowerCase().endsWith('.'+e));if(f)return f;}return null;};
-  if(ext==='shp'){const s=pick('shp');if(s)return{kind:'shp',group:cand,main:s};const z=pick('zip');if(z)return{kind:'one',main:z};}
-  return pick('geojson','json','kml','kmz','zip','csv')?{kind:'one',main:pick('geojson','json','kml','kmz','zip','csv')}:(pick('shp')?{kind:'shp',group:cand,main:pick('shp')}:null);}
+  const dir=f=>qpath(f).split('/').slice(0,-1).join('/');
+  const grp=s=>cand.filter(c=>dir(c)===dir(s));
+  if(L.gpkg){const g=pick('gpkg');return g?{kind:'gpkg',main:g,table:L.gpkgLayer||L.name}:null;}
+  if(ext==='shp'){const s=pick('shp');if(s)return{kind:'shp',group:grp(s),main:s};const z=pick('zip');if(z)return{kind:'one',main:z};}
+  const o=pick('geojson','json','kml','kmz','zip','csv');if(o)return{kind:'one',main:o};const s=pick('shp');return s?{kind:'shp',group:grp(s),main:s}:null;}
 async function qreadLayer(L,m){ // devuelve {features,crs}
   let got=null;IMPORT_HOOK={fn:r=>{got=r;return null;},crs:L.srs};
-  try{if(m.kind==='shp')await loadFiles(m.group.filter(f=>/\.(shp|dbf|prj|cpg|shx)$/i.test(f.name)));else await loadFiles([m.main]);}finally{IMPORT_HOOK=null;}
+  try{if(m.kind==='gpkg'){const info=await gpkgInfo(m.main);const r=await gpkgRead(info,m.table,k=>busy('Leyendo «'+L.name+'» · '+k+' objetos…'));await finishImport({name:L.name,features:r.features,crs:r.crs});}
+    else if(m.kind==='shp')await loadFiles(m.group.filter(f=>/\.(shp|dbf|prj|cpg|shx)$/i.test(f.name)));else await loadFiles([m.main]);}finally{IMPORT_HOOK=null;}
   return got;}
 async function qgsApply(P,files,opts){
   const{layouts=true}=opts||{};busy('Abriendo proyecto QGIS…');const rep={ok:0,missing:[],skipped:[]};
@@ -7302,22 +7313,26 @@ async function qgsApply(P,files,opts){
   }finally{busy(false);}return rep;}
 
 function qgsReport(rep,P){
-  const li=[];if(rep.missing.length)li.push(el('div',{},el('b',{},`Sin datos (${rep.missing.length}): `),rep.missing.map(l=>`${l.name} → ${qbase(l.file)}${l.gpkg?' (GeoPackage no soportado: expórtalo a GeoJSON o Shapefile)':''}`).join(' · ')));
+  const li=[];if(rep.missing.length)li.push(el('div',{},el('b',{},`Sin datos (${rep.missing.length}): `),rep.missing.map(l=>`${l.name} → ${qbase(l.file)}`).join(' · ')));
   if(rep.skipped.length)li.push(el('div',{},el('b',{},'Avisos: '),rep.skipped.join(' · ')));
   if(P.layouts.length)li.push(el('div',{},el('b',{},'Composiciones: '),P.layouts.map(l=>l.name+(l.note?` (${l.note})`:'')).join(' · ')+'. Ábrelas en Proyecto ▸ Composiciones.'));
   sheet({title:`Proyecto «${P.name}» abierto`,width:560,body:el('div',{class:'form',style:'font-size:12.5px;display:grid;gap:8px'},el('div',{},el('b',{},`${rep.ok} capa(s) con datos`)),...li,el('small',{class:'muted'},'El aspecto de las composiciones puede variar un poco respecto a QGIS (el mapa se dibuja en Web Mercator).')),actions:[{label:'Entendido',primary:true}]});}
 
 function qgsDialog(P,qfiles,onOpen){
   QGS.proj=P;QGS.files=[...qfiles];
-  const list=el('div',{class:'qlist'});const hid=el('input',{type:'file',multiple:true,hidden:true});
+  const list=el('div',{class:'qlist'});const hid=el('input',{type:'file',multiple:true,hidden:true});const hdir=el('input',{type:'file',multiple:true,hidden:true});hdir.setAttribute('webkitdirectory','');hdir.setAttribute('directory','');
   const draw=()=>{list.innerHTML='';for(const L of P.layers){const m=qmatch(L,QGS.files);const st=L.xyz?'ok':L.status==='skip'?'skip':m?'ok':'miss';
-    list.append(el('div',{class:'qrow '+st},el('span',{class:'qst'},st==='ok'?'✓':st==='skip'?'–':'!'),el('div',{},el('b',{},L.name),el('small',{class:'muted'},L.xyz?'mapa base XYZ':st==='skip'?L.note:m?m.main.name:`falta «${qbase(L.file)}»${L.gpkg?' · GeoPackage no soportado, expórtalo':''}`))));}
+    list.append(el('div',{class:'qrow '+st},el('span',{class:'qst'},st==='ok'?'✓':st==='skip'?'–':'!'),el('div',{},el('b',{},L.name),el('small',{class:'muted'},L.xyz?'mapa base XYZ':st==='skip'?L.note:m?(m.main.webkitRelativePath||m.main.name)+(m.table?' › '+m.table:''):`falta «${qbase(L.file)}${L.gpkg?'.gpkg':''}»`))));}
     nfo.textContent=`${P.layers.filter(L=>L.xyz||(L.status!=='skip'&&qmatch(L,QGS.files))).length} de ${P.layers.length} capas listas · ${P.layouts.length} composición(es)`;};
   const nfo=el('small',{class:'muted'});
   hid.addEventListener('change',()=>{QGS.files.push(...hid.files);hid.value='';draw();});
+  const DATA_RE=/\.(shp|dbf|prj|cpg|shx|geojson|json|kml|kmz|zip|csv|gpkg)$/i;
+  hdir.addEventListener('change',()=>{const fs=[...hdir.files].filter(f=>DATA_RE.test(f.name));const root=(hdir.files[0]?.webkitRelativePath||'').split('/')[0];hdir.value='';
+    if(!fs.length){toast('No encontré archivos de datos en esa carpeta','err');return;}QGS.files.push(...fs);draw();
+    const ok=P.layers.filter(L=>L.xyz||(L.status!=='skip'&&qmatch(L,QGS.files))).length;toast(`Carpeta «${root}»: ${fs.length} archivos de datos · ${ok} de ${P.layers.length} capas encontradas`,ok?'ok':'err');});
   const sLay=switchEl(true);
-  const body=el('div',{class:'form'},el('p',{style:'margin:0 0 6px;font-size:12.5px'},'QGIS guarda en el proyecto solo la ruta de los datos. Elige los archivos de datos (.shp con .dbf y .prj, .geojson, .zip, .kml, .csv) que usa el proyecto; se emparejan por nombre.'),
-    el('button',{class:'btn',onclick:()=>hid.click()},'Añadir archivos de datos…'),hid,list,nfo,el('div',{class:'inl',style:'justify-content:space-between;margin-top:6px'},el('span',{style:'font-weight:600;font-size:12.5px'},'Importar composiciones'),sLay));
+  const body=el('div',{class:'form'},el('p',{style:'margin:0 0 6px;font-size:12.5px'},'QGIS guarda en el proyecto solo la ruta de los datos y el navegador no puede seguir esas rutas. Elige la carpeta donde están los datos (la que contiene el proyecto o una superior): se buscan dentro de ella, incluidas las subcarpetas, y se emparejan por nombre. Funciona con .gpkg, .shp, .geojson, .zip, .kml y .csv.'),
+    el('div',{class:'inl',style:'gap:8px;flex-wrap:wrap'},el('button',{class:'btn primary',onclick:()=>hdir.click()},'Buscar en la carpeta de origen…'),el('button',{class:'btn',onclick:()=>hid.click()},'Añadir archivos sueltos…')),hid,hdir,list,nfo,el('div',{class:'inl',style:'justify-content:space-between;margin-top:6px'},el('span',{style:'font-weight:600;font-size:12.5px'},'Importar composiciones'),sLay));
   draw();
   sheet({title:`Proyecto QGIS · ${P.name}`,width:560,body,actions:[{label:'Cancelar'},{label:'Abrir proyecto',primary:true,cb:async()=>{const rep=await qgsApply(P,QGS.files,{layouts:sLay.value});qgsReport(rep,P);onOpen&&onOpen(rep);}}]});}
 
@@ -7326,6 +7341,114 @@ async function openQgisProject(files){ // files: todos los archivos elegidos (in
   busy('Leyendo proyecto QGIS…');let P,extra;try{const r=await qgsLoadFile(pf);extra=r.extra;P=qparse(r.doc,pf.name);}catch(e){console.error(e);toast('No pude leer el proyecto: '+e.message,'err');return;}finally{busy(false);}
   qgsDialog(P,[...files.filter(f=>f!==pf),...extra]);}
 function pickQgisProject(){const i=el('input',{type:'file',multiple:true,hidden:true});i.addEventListener('change',()=>{if(i.files.length)openQgisProject(i.files);});document.body.append(i);i.click();setTimeout(()=>i.remove(),60000);}
+
+/* =====================================================================
+   GeoPackage (.gpkg): lector SQLite mínimo (solo lectura, sin librerías) + geometría GPKG/WKB.
+   Lee por páginas con File.slice: no carga el archivo completo en memoria.
+   ===================================================================== */
+const SQ_TD=new TextDecoder();
+const sqVi=(b,o)=>{let v=0;for(let i=0;i<8;i++){const c=b[o+i];v=v*128+(c&127);if(!(c&128))return[v,i+1];}return[v*256+b[o+8],9];};
+const sqInt=(dv,p,n)=>{let v=dv.getInt8(p);for(let i=1;i<n;i++)v=v*256+dv.getUint8(p+i);return v;};
+class SqFile{
+  constructor(f){this.f=f;this.cache=new Map();}
+  async init(){
+    const b=new Uint8Array(await this.f.slice(0,100).arrayBuffer());
+    if(SQ_TD.decode(b.subarray(0,15))!=='SQLite format 3')throw new Error('No es un archivo GeoPackage/SQLite válido');
+    const dv=new DataView(b.buffer);let ps=dv.getUint16(16);if(ps===1)ps=65536;
+    this.ps=ps;this.U=ps-b[20];if((dv.getUint32(56)||1)!==1)throw new Error('GeoPackage con texto UTF-16 no soportado');}
+  async page(n){let p=this.cache.get(n);if(!p){p=new Uint8Array(await this.f.slice((n-1)*this.ps,n*this.ps).arrayBuffer());this.cache.set(n,p);if(this.cache.size>600)this.cache.delete(this.cache.keys().next().value);}return p;}
+  async payload(pg,off,P){
+    const U=this.U,X=U-35;if(P<=X)return pg.subarray(off,off+P);
+    const M=Math.floor((U-12)*32/255)-23,K=M+((P-M)%(U-4)),L=K<=X?K:M;
+    const out=new Uint8Array(P);out.set(pg.subarray(off,off+L),0);let got=L;
+    let ov=new DataView(pg.buffer,pg.byteOffset+off+L,4).getUint32(0);
+    while(got<P&&ov){const op=await this.page(ov);const nx=new DataView(op.buffer,op.byteOffset,4).getUint32(0);const n=Math.min(U-4,P-got);out.set(op.subarray(4,4+n),got);got+=n;ov=nx;}
+    return out;}
+  async *walk(n){
+    const pg=await this.page(n),hb=n===1?100:0,t=pg[hb],dv=new DataView(pg.buffer,pg.byteOffset,pg.byteLength),cnt=dv.getUint16(hb+3);
+    if(t===13){for(let i=0;i<cnt;i++){const co=dv.getUint16(hb+8+i*2);const[P,l1]=sqVi(pg,co),[rid,l2]=sqVi(pg,co+l1);yield{rowid:rid,rec:await this.payload(pg,co+l1+l2,P)};}}
+    else if(t===5){for(let i=0;i<cnt;i++){const co=dv.getUint16(hb+12+i*2);yield*this.walk(dv.getUint32(co));}yield*this.walk(dv.getUint32(hb+8));}
+    else throw new Error('Estructura SQLite no soportada (tabla sin rowid)');}
+  dec(b){
+    const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);const[hs,l]=sqVi(b,0);let o=l;const ty=[];
+    while(o<hs){const[t,k]=sqVi(b,o);ty.push(t);o+=k;}
+    let p=hs;const out=[];
+    for(const t of ty){let v=null;
+      if(t>=1&&t<=6){const n=[0,1,2,3,4,6,8][t];v=sqInt(dv,p,n);p+=n;}
+      else if(t===7){v=dv.getFloat64(p);p+=8;}else if(t===8)v=0;else if(t===9)v=1;
+      else if(t>=12){const n=t%2===0?(t-12)/2:(t-13)/2;const s=b.subarray(p,p+n);v=t%2===0?s:SQ_TD.decode(s);p+=n;}
+      out.push(v);}
+    return out;}}
+function sqCols(sql){
+  const m=/\(([\s\S]*)\)/.exec(sql||'');if(!m)return[];let d=0,cur='';const parts=[];
+  for(const ch of m[1]){if(ch==='(')d++;if(ch===')')d--;if(ch===','&&d===0){parts.push(cur);cur='';}else cur+=ch;}parts.push(cur);
+  return parts.map(x=>x.trim()).filter(x=>x&&!/^(constraint|primary|unique|check|foreign)\b/i.test(x)).map(x=>{
+    const mm=/^(?:"([^"]+)"|`([^`]+)`|\[([^\]]+)\]|(\S+))\s*([\s\S]*)$/.exec(x);
+    return{name:mm[1]||mm[2]||mm[3]||mm[4],pk:/\binteger\b[\s\S]*\bprimary\s+key\b/i.test(mm[5]||'')};});}
+/* ---- geometría GPKG (cabecera) + WKB/EWKB/ISO ---- */
+function gpkgGeom(b){
+  if(!b||b.length<9||b[0]!==0x47||b[1]!==0x50)return null;const fl=b[3];if(fl&0x10)return null;
+  return wkbGeom(b.subarray(8+([0,32,48,48,64][(fl>>1)&7]||0)));}
+function wkbGeom(b){
+  const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);let o=0;
+  const rd=()=>{
+    const le=dv.getUint8(o++)===1;let t=dv.getUint32(o,le);o+=4;let z=t&0x80000000?1:0,m=t&0x40000000?1:0;if(t&0x20000000)o+=4;
+    t=t&0xFFFF;const base=t%1000,k=Math.floor(t/1000);if(k===1||k===3)z=1;if(k===2||k===3)m=1;const nd=2+z+m;
+    const pt=()=>{const x=dv.getFloat64(o,le),y=dv.getFloat64(o+8,le);o+=8*nd;return[x,y];};
+    const ring=()=>{const n=dv.getUint32(o,le);o+=4;const r=new Array(n);for(let i=0;i<n;i++)r[i]=pt();return r;};
+    const parts=()=>{const n=dv.getUint32(o,le);o+=4;const a=[];for(let i=0;i<n;i++)a.push(rd());return a.filter(Boolean);};
+    switch(base){
+      case 1:{const p=pt();return isFinite(p[0])&&isFinite(p[1])?{type:'Point',coordinates:p}:null;}
+      case 2:return{type:'LineString',coordinates:ring()};
+      case 3:{const n=dv.getUint32(o,le);o+=4;const rs=[];for(let i=0;i<n;i++)rs.push(ring());return{type:'Polygon',coordinates:rs};}
+      case 4:return{type:'MultiPoint',coordinates:parts().map(g=>g.coordinates)};
+      case 5:return{type:'MultiLineString',coordinates:parts().map(g=>g.coordinates)};
+      case 6:return{type:'MultiPolygon',coordinates:parts().map(g=>g.coordinates)};
+      case 7:return{type:'GeometryCollection',geometries:parts()};
+      default:throw new Error('geometría '+t+' no soportada');}};
+  try{return rd();}catch(e){return null;}}
+/* ---- API ---- */
+const GPKG_CACHE=new WeakMap();
+async function gpkgInfo(file){
+  if(GPKG_CACHE.has(file))return GPKG_CACHE.get(file);
+  const sq=new SqFile(file);await sq.init();const master=[];
+  for await(const r of sq.walk(1)){const v=sq.dec(r.rec);master.push({type:v[0],name:v[1],root:v[3],sql:v[4]});}
+  const tbl=n=>master.find(m=>m.type==='table'&&String(m.name).toLowerCase()===n.toLowerCase());
+  const all=async n=>{const t=tbl(n);if(!t)return[];const cs=sqCols(t.sql),out=[];
+    for await(const r of sq.walk(t.root)){const v=sq.dec(r.rec),o={};cs.forEach((c,i)=>{o[c.name]=c.pk&&v[i]==null?r.rowid:(v[i]===undefined?null:v[i]);});out.push(o);}return out;};
+  const info={sq,tbl,gc:await all('gpkg_geometry_columns'),cn:await all('gpkg_contents'),srs:await all('gpkg_spatial_ref_sys')};
+  GPKG_CACHE.set(file,info);return info;}
+function gpkgFind(info,name){
+  const n=String(name||'').toLowerCase();
+  return info.gc.find(g=>String(g.table_name).toLowerCase()===n)||info.gc.find(g=>{const c=info.cn.find(c=>c.table_name===g.table_name);return c&&String(c.identifier||'').toLowerCase()===n;})||null;}
+async function gpkgRead(info,name,onTick){
+  const g=gpkgFind(info,name);if(!g)throw new Error('El GeoPackage no tiene la capa «'+name+'»');
+  const t=info.tbl(g.table_name);if(!t)throw new Error('Tabla «'+g.table_name+'» no encontrada');
+  const cs=sqCols(t.sql),gi=cs.findIndex(c=>c.name.toLowerCase()===String(g.column_name).toLowerCase()),features=[];let k=0;
+  for await(const r of info.sq.walk(t.root)){
+    const v=info.sq.dec(r.rec),props={};
+    cs.forEach((c,i)=>{if(i===gi)return;let x=c.pk&&v[i]==null?r.rowid:v[i];if(x instanceof Uint8Array||x===undefined)return;props[c.name]=x;});
+    features.push({type:'Feature',properties:props,geometry:gpkgGeom(v[gi])});
+    if(++k%1500===0){onTick&&onTick(k);await new Promise(r=>setTimeout(r,0));}}
+  const s=info.srs.find(s=>s.srs_id===g.srs_id);let crs=null;
+  if(s){if(/^epsg$/i.test(s.organization||'')&&s.organization_coordsys_id>0)crs='EPSG:'+s.organization_coordsys_id;
+    else if(s.srs_id===4326)crs='EPSG:4326';else if(s.definition&&s.definition!=='undefined'){try{crs=crsFromWkt(s.definition);}catch(e){}}}
+  else if(g.srs_id===4326)crs='EPSG:4326';
+  if(crs&&typeof crsInfo==='function'&&!crsInfo(crs))crs=null;
+  return{features,crs,table:g.table_name,gtype:g.geometry_type_name};}
+/* abrir un .gpkg suelto: una capa o escoger cuáles */
+async function gpkgOpen(f){
+  let info;busy('Leyendo GeoPackage…');try{info=await gpkgInfo(f);}catch(e){busy(false);throw e;}busy(false);
+  const tabs=info.gc.map(g=>g.table_name);if(!tabs.length)throw new Error('El GeoPackage no tiene capas vectoriales');
+  const go=async names=>{for(const n of names){busy('Leyendo «'+n+'»…');
+    try{const r=await gpkgRead(info,n,k=>busy('Leyendo «'+n+'» · '+k+' objetos…'));await finishImport({name:n,features:r.features,crs:r.crs});}
+    catch(e){console.error(e);toast('No pude leer «'+n+'»: '+e.message,'err');}finally{busy(false);}}};
+  if(tabs.length===1)return go(tabs);
+  return new Promise(res=>{
+    const chk=tabs.map(()=>{const c=el('input',{type:'checkbox'});c.checked=tabs.length<=6;return c;});
+    sheet({title:'GeoPackage · '+f.name,width:480,onClose:()=>res(),body:el('div',{class:'form'},el('p',{style:'margin:0 0 6px;font-size:12.5px'},`Tiene ${tabs.length} capas. Marca las que quieres abrir.`),
+      el('div',{style:'max-height:46vh;overflow:auto'},...tabs.map((n,i)=>el('label',{class:'inl',style:'gap:8px;padding:5px 0'},chk[i],el('span',{},n))))),
+      actions:[{label:'Cancelar'},{label:'Todas',cb:()=>{chk.forEach(c=>c.checked=true);return false;}},{label:'Abrir seleccionadas',primary:true,cb:()=>{go(tabs.filter((n,i)=>chk[i].checked)).then(res);}}]});});}
 
 /* ===== Compositor de mapas de GeoLab: página, mapa, título, leyenda, escala, norte, imagen, forma; exporta PNG / PDF ===== */
 const LAYOUTS=()=>S.layouts||(S.layouts=[]);
