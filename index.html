@@ -6902,9 +6902,9 @@ ${mbCatalog()}
 Estado del proyecto: ${JSON.stringify(stateSummary())}`;
   const msg=(cur?`Modelo actual (modifícalo según lo pedido y devuelve el modelo completo):\n${JSON.stringify(cur)}\n\n`:'')+'Pedido: '+text;
   let txt;
-  if(CFG.provider==='openai'){const r=await fetch(CFG.oaBase.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+CFG.oaKey},body:JSON.stringify({model:CFG.oaModel,max_completion_tokens:3500,messages:[{role:'system',content:sys},{role:'user',content:msg}]})});
+  if(CFG.provider==='openai'){const r=await aiFetch('openai',{model:CFG.oaModel,max_completion_tokens:3500,messages:[{role:'system',content:sys},{role:'user',content:msg}]});
     if(!r.ok){let t=r.statusText;try{t=(await r.json()).error?.message||t;}catch(e){}throw new Error(`API ${r.status}: ${t}`);}txt=(await r.json()).choices?.[0]?.message?.content||'';}
-  else{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':CFG.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:CFG.model,max_tokens:3500,system:sys,messages:[{role:'user',content:msg}]})});
+  else{const r=await aiFetch('anthropic',{model:CFG.model,max_tokens:3500,system:sys,messages:[{role:'user',content:msg}]});
     if(!r.ok){let t=r.statusText;try{t=(await r.json()).error?.message||t;}catch(e){}throw new Error(`API ${r.status}: ${t}`);}txt=((await r.json()).content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');}
   const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)throw new Error('La IA no devolvió un modelo');return JSON.parse(txt.slice(a,b+1));}
 /* --- generador básico sin conexión --- */
@@ -7057,14 +7057,14 @@ function driveMenuItems(){const on=!!DRV.cid;return[
   {label:'Guardar mapa (PNG) en Drive…',icon:'image',cb:()=>driveNext(openMapExport,'Configura el mapa; luego elige la carpeta de Drive')},
   {sep:1},{label:'Configurar conexión con Google…',icon:'gear',cb:driveSettings}];}
 function driveSettings(){
-  const idIn=el('input',{type:'text',value:DRV.cid,placeholder:'123456789-abc….apps.googleusercontent.com',style:'width:100%',autocapitalize:'off',autocorrect:'off',spellcheck:'false'});
+  const idIn=el('input',{type:'text',value:DRV.cid||(PX.cfg&&PX.cfg.cid)||'',placeholder:'123456789-abc….apps.googleusercontent.com',style:'width:100%',autocapitalize:'off',autocorrect:'off',spellcheck:'false'});
   const origin=/^https?:/.test(location.protocol)?location.origin:null;
   const steps=[['Entra a console.cloud.google.com con tu cuenta de Google y crea un proyecto nuevo (p. ej. «GeoLab»).'],['APIs y servicios ▸ Biblioteca ▸ busca «Google Drive API» ▸ Habilitar.'],['APIs y servicios ▸ Pantalla de consentimiento de OAuth ▸ tipo «Externo» ▸ nombre «GeoLab» y tu correo. En «Usuarios de prueba» agrega tu propio correo de Google.'],
     ['Credenciales ▸ Crear credenciales ▸ ID de cliente de OAuth ▸ «Aplicación web». En «Orígenes de JavaScript autorizados» agrega: '+(origin||'(la dirección https:// donde instales GeoLab)')+'  (sin barra final). Crear.'],['Copia el «ID de cliente» y pégalo arriba. Toca «Guardar y conectar».'],['Google dirá «app no verificada» porque es tu propia app: toca Configuración avanzada ▸ Ir a GeoLab ▸ Permitir.']];
   const body=el('div',{class:'form'},
     !origin?el('div',{class:'mbiss'},'Estás usando GeoLab como archivo local: Drive necesita la versión publicada en internet (https://…). Mientras tanto puedes abrir y guardar archivos de Drive desde la app Archivos de tu iPad (Abrir… / Guardar o compartir).'):null,
     el('div',{class:'frow'},el('label',{},'ID de cliente de Google (OAuth)'),idIn,el('small',{class:'muted'},'Se guarda solo en este navegador. GeoLab nunca envía tus capas a ningún servidor; solo habla con Google Drive cuando lo pides.')),
-    el('div',{class:'grp'},'Cómo obtener el ID (5 minutos, una sola vez)'),el('ol',{class:'drvsteps'},...steps.map(s=>el('li',{},s[0]))),
+    PX.cfg&&PX.cfg.cid?el('div',{class:'mbiss',style:'background:rgba(60,160,90,.12);color:inherit'},'El ID de cliente ya viene del servidor de GeoLab: solo toca «Guardar y conectar» y entra con Google. No hay nada que pegar.'):el('div',{},el('div',{class:'grp'},'Cómo obtener el ID (5 minutos, una sola vez)'),el('ol',{class:'drvsteps'},...steps.map(s=>el('li',{},s[0])))),
     el('small',{class:'muted'},'Permiso solicitado: acceso a tu Drive (lectura y escritura) para poder abrir cualquier carpeta y guardar en ella. El token vive solo en la memoria de la página y dura 1 hora. Con la app en modo «Prueba», Google pide volver a autorizar cada 7 días.'));
   sheet({title:'Conexión con Google Drive',width:620,body,actions:[{label:'Cerrar'},...(DRV.tok?[{label:'Desconectar',danger:true,cb:()=>{try{google.accounts.oauth2.revoke(DRV.tok,()=>{});}catch(e){}DRV.tok=null;DRV.seen=false;try{localStorage.removeItem('gl_drive_seen');}catch(e){}toast('Desconectado de Drive','ok');}}]:[]),
     {label:'Guardar y conectar',primary:true,cb:()=>{const v=idIn.value.trim();if(v&&!/\.apps\.googleusercontent\.com$/.test(v)){toast('El ID debe terminar en .apps.googleusercontent.com','err');return false;}DRV.cid=v;try{localStorage.setItem('gl_drive',JSON.stringify({cid:v}));}catch(e){}if(!v){toast('Conexión borrada','ok');return;}
@@ -8232,7 +8232,17 @@ function statsSheet(L0,field){
 /* =====================================================================
    Gea — asistente SIG (Claude API con herramientas + modo sin conexión)
    ===================================================================== */
-const CFG={key:'',model:'claude-haiku-5-5',provider:'anthropic',oaKey:'',oaModel:'gpt-5-mini',oaBase:'https://api.openai.com/v1'};const aiOn=()=>CFG.provider==='openai'?!!CFG.oaKey:!!CFG.key;const aiName=()=>CFG.provider==='openai'?'OpenAI':'Claude';
+const CFG={key:'',model:'claude-haiku-5-5',provider:'anthropic',oaKey:'',oaModel:'gpt-5-mini',oaBase:'https://api.openai.com/v1'};const PX={cfg:null,session:'',email:'',exp:0};try{Object.assign(PX,JSON.parse(localStorage.getItem('gl_px')||'{}'),{cfg:null});}catch(e){}
+const pxSave=()=>{try{localStorage.setItem('gl_px',JSON.stringify({session:PX.session,email:PX.email,exp:PX.exp}));}catch(e){}};
+const pxOk=()=>!!PX.session&&PX.exp>Date.now();
+const pxUse=prov=>pxOk()&&!!PX.cfg&&!!PX.cfg[prov];
+const aiOn=()=>CFG.provider==='openai'?(pxUse('openai')||!!CFG.oaKey):(pxUse('anthropic')||!!CFG.key);const aiName=()=>CFG.provider==='openai'?'OpenAI':'Claude';
+/* una sola puerta para llamar a la IA: con la sesión de Google (servidor propio) o con clave local */
+async function aiFetch(prov,payload,signal){
+  if(pxUse(prov)){const r=await fetch('/api/ai/'+prov,{method:'POST',signal,headers:{'content-type':'application/json',Authorization:'Bearer '+PX.session},body:JSON.stringify(payload)});
+    if(r.status===401){PX.session='';pxSave();updateAiMode();throw new Error('Tu sesión de Google venció. Abre «Conectar el asistente» y toca «Entrar con Google».');}return r;}
+  if(prov==='openai')return fetch(CFG.oaBase.replace(/\/+$/,'')+'/chat/completions',{method:'POST',signal,headers:{'content-type':'application/json',Authorization:'Bearer '+CFG.oaKey},body:JSON.stringify(payload)});
+  return fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':CFG.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(payload)});}
 try{Object.assign(CFG,JSON.parse(localStorage.getItem('gl_cfg')||'{}'));}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem('gl_cfg',JSON.stringify(CFG));}catch(e){}};
 /* ---------- resolución de nombres ---------- */
@@ -8381,7 +8391,7 @@ Estado actual del proyecto:
 ${JSON.stringify(stateSummary())}`;}
 const HIST=[];
 async function callClaude(signal){if(CFG.provider==='openai')return callOpenAI(signal);
-  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':CFG.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:CFG.model,max_tokens:1800,system:systemPrompt(),tools:toolDefs(),messages:HIST})});
+  const r=await aiFetch('anthropic',{model:CFG.model,max_tokens:1800,system:systemPrompt(),tools:toolDefs(),messages:HIST},signal);
   if(!r.ok){let m=r.statusText;try{m=(await r.json()).error?.message||m;}catch(e){}throw new Error(`API ${r.status}: ${m}`);}return r.json();}
 /* OpenAI / Codex (compatible con /chat/completions): traduce historial y herramientas y devuelve forma Anthropic */
 function oaMessages(){const out=[{role:'system',content:systemPrompt()}];
@@ -8393,7 +8403,7 @@ function oaMessages(){const out=[{role:'system',content:systemPrompt()}];
   return out;}
 async function callOpenAI(signal){
   const tools=toolDefs().map(t=>({type:'function',function:{name:t.name,description:t.description,parameters:t.input_schema}}));
-  const r=await fetch(CFG.oaBase.replace(/\/+$/,'')+'/chat/completions',{method:'POST',signal,headers:{'content-type':'application/json',Authorization:'Bearer '+CFG.oaKey},body:JSON.stringify({model:CFG.oaModel,messages:oaMessages(),tools,max_completion_tokens:1800})});
+  const r=await aiFetch('openai',{model:CFG.oaModel,messages:oaMessages(),tools,max_completion_tokens:1800},signal);
   if(!r.ok){let m=r.statusText;try{m=(await r.json()).error?.message||m;}catch(e){}throw new Error(`API ${r.status}: ${m}`);}
   const j=await r.json(),c=j.choices?.[0],msg=c?.message||{},content=[];if(msg.content)content.push({type:'text',text:msg.content});
   for(const tc of msg.tool_calls||[]){let inp={};try{inp=JSON.parse(tc.function.arguments||'{}');}catch(e){}content.push({type:'tool_use',id:tc.id,name:tc.function.name,input:inp});}
@@ -8520,7 +8530,7 @@ function apiSettings(){
       el('div',{class:'frow'},el('label',{},'Modelo (el más económico por defecto)'),model,el('small',{},'claude-haiku-5-5 es el más barato · también claude-sonnet-5-5 · claude-opus-5-5')));
   const po=el('div',{class:'form',style:CFG.provider==='openai'?'':'display:none'},el('div',{class:'frow'},el('label',{},'Clave de la API de OpenAI'),ok,el('small',{},'Se guarda solo en este navegador. Una suscripción de ChatGPT/Codex no sirve aquí: se necesita una clave de API.')),
       el('div',{class:'frow'},el('label',{},'Modelo'),om,el('small',{},'p. ej. gpt-5-mini (económico) · gpt-5 · un modelo Codex que tu cuenta permita')),el('div',{class:'frow'},el('label',{},'URL base'),ob,el('small',{},'Cambia solo si usas otro servicio compatible con OpenAI.')));
-  sheet({title:'Conectar el asistente (API)',width:520,body:el('div',{class:'form'},el('p',{class:'desc'},'Con una clave, Gea entiende lenguaje libre y encadena pasos. Para gastar poco: modelo mínimo y pregunta cosas concretas. Las capas no se envían: solo nombres de capas/campos y lo que la IA pida leer.'),el('div',{class:'frow'},el('label',{},'Proveedor'),prov),pa,po),
+  sheet({title:'Conectar el asistente (API)',width:520,body:el('div',{class:'form'},el('p',{class:'desc'},'Gea entiende lenguaje libre y encadena pasos. Para gastar poco: modelo mínimo y pregunta cosas concretas. Las capas no se envían: solo nombres de capas/campos y lo que la IA pida leer.'),pxPanel(()=>{prov.value=prov.value;}),el('div',{class:'frow'},el('label',{},'Proveedor'),prov),pa,po,el('small',{class:'muted'},PX.cfg&&(PX.cfg.anthropic||PX.cfg.openai)?'Con la sesión de Google no necesitas pegar ninguna clave. Los campos de clave son solo una alternativa propia.':'')),
     actions:[{label:'Quitar claves',danger:true,cb:()=>{CFG.key='';CFG.oaKey='';saveCfg();updateAiMode();toast('Claves eliminadas: modo sin conexión','ok');}},{label:'Guardar',primary:true,cb:()=>{CFG.provider=prov.value;CFG.key=key.value.trim();CFG.model=model.value.trim()||'claude-haiku-5-5';CFG.oaKey=ok.value.trim();CFG.oaModel=om.value.trim()||'gpt-5-mini';CFG.oaBase=ob.value.trim()||'https://api.openai.com/v1';saveCfg();updateAiMode();toast(aiOn()?aiName()+' conectado':'Modo sin conexión','ok');}}]});}
 function updateAiMode(){const b=$('#aiMode');if(!b)return;const on=aiOn();b.textContent=on?aiName():'Básico';b.className='badge-mode'+(on?' on':'');const s=$('#aiSub');if(s)s.textContent=on?`Conectada · ${CFG.provider==='openai'?CFG.oaModel:CFG.model}`:'Modo sin conexión · comandos básicos';}
 /* ---------- Gea: mundito-panda ---------- */
@@ -10069,6 +10079,55 @@ function earthNetErr(e){const id=e&&e.sourceId;if(!id||!EARTH_ALT[id]||!EARTH.ma
   if(i<cfg.alt.length){EARTH_NET.step[id]=i+1;try{EARTH.map.getSource(id).setTiles([cfg.alt[i]]);toast(`Cambié ${cfg.n} a un servidor de respaldo`);}catch(err){console.warn(err);}return;}
   if(!EARTH_NET.said[id]){EARTH_NET.said[id]=1;if(id==='dem'){try{EARTH.map.setTerrain(null);}catch(_){}toast('No pude cargar el relieve; se muestra el globo sin relieve. Revisa tu conexión.','err');}
     else toast(`No pude cargar ${cfg.n}. Revisa tu conexión (botón 🔌).`,'err');}}
+
+/* =====================================================================
+   Cuenta — inicio de sesión con Google en la página (sin pegar claves).
+   · Drive / Earth Engine: el ID de cliente llega solo desde el servidor propio.
+   · Claude y OpenAI/Codex: el servidor propio guarda las claves y solo atiende
+     a las cuentas de Google autorizadas (ver worker/_worker.js).
+   ===================================================================== */
+const PX_HTTP=/^https?:/.test(location.protocol);
+async function pxInit(){
+  if(!PX_HTTP)return;
+  try{const c=new AbortController();const t=setTimeout(()=>c.abort(),5000);
+    const r=await fetch('/api/config',{cache:'no-store',signal:c.signal});clearTimeout(t);
+    if(!r.ok)return;const j=await r.json();if(!j||j.geolab!==1)return;
+    PX.cfg=j;if(j.cid&&!DRV.cid)DRV.cid=j.cid;
+    if(j.cid)gisLoad().catch(()=>{});
+    if(pxOk()&&!(j.anthropic||j.openai)){PX.session='';pxSave();}
+    if(j.ready&&!CFG.key&&!CFG.oaKey&&CFG.provider==='anthropic'&&!j.anthropic&&j.openai)CFG.provider='openai';
+    updateAiMode();
+  }catch(e){}}
+/* Entrar con Google (permiso mínimo: solo identidad). Debe llamarse dentro del toque del botón. */
+function pxLogin(){
+  if(!PX.cfg||!PX.cfg.cid)return Promise.reject(new Error('El servidor aún no tiene el ID de cliente de Google (variable GOOGLE_CLIENT_ID).'));
+  const go=()=>new Promise((res,rej)=>{
+    const c=google.accounts.oauth2.initTokenClient({client_id:PX.cfg.cid,scope:'openid email',
+      callback:async r=>{if(r.error)return rej(new Error(r.error_description||r.error));
+        try{const x=await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({access_token:r.access_token})});
+          const j=await x.json();if(!x.ok)throw new Error(j.error||('Error '+x.status));
+          PX.session=j.session;PX.email=j.email;PX.exp=j.exp;pxSave();updateAiMode();res(j.email);}catch(e){rej(e);}},
+      error_callback:e=>rej(new Error(e.type==='popup_closed'?'Cerraste la ventana de Google antes de terminar.':e.type==='popup_failed_to_open'?'El navegador bloqueó la ventana de Google. Permite las ventanas emergentes y toca de nuevo.':(e.message||e.type||'Error de Google')))});
+    c.requestAccessToken({prompt:PX.email?'':'select_account'});});
+  return(window.google&&google.accounts&&google.accounts.oauth2)?go():gisLoad().then(go);}
+function pxLogout(){PX.session='';PX.exp=0;pxSave();updateAiMode();}
+/* bloque «Cuenta» para el cuadro Conectar el asistente */
+function pxPanel(onChange){
+  const box=el('div',{class:'frow pxbox'});
+  const draw=()=>{box.innerHTML='';const c=PX.cfg;
+    if(!PX_HTTP){box.append(el('small',{class:'muted'},'Abierto como archivo local: el inicio de sesión con Google solo funciona en la versión publicada (https://…).'));return;}
+    if(!c){box.append(el('small',{class:'muted'},'Sin servidor de acceso: usa una clave propia abajo.'));return;}
+    if(!c.ready){box.append(el('div',{class:'mbiss'},'El servidor de acceso existe pero falta configurarlo (GOOGLE_CLIENT_ID y ALLOWED_EMAILS en Cloudflare).'));return;}
+    if(!c.anthropic&&!c.openai){box.append(el('small',{class:'muted'},'El servidor no tiene claves de IA guardadas todavía (ANTHROPIC_API_KEY / OPENAI_API_KEY en Cloudflare).'));return;}
+    const have=[c.anthropic?'Claude':'',c.openai?'OpenAI / Codex':''].filter(Boolean).join(' y ');
+    if(pxOk()){box.append(el('div',{class:'inl',style:'justify-content:space-between;gap:10px;flex-wrap:wrap'},
+      el('span',{style:'font-weight:600;font-size:13px'},'✓ Sesión iniciada como '+PX.email),
+      el('button',{class:'btn danger sm',type:'button',onclick:()=>{pxLogout();draw();toast('Sesión cerrada','ok');}},'Salir')),
+      el('small',{class:'muted'},'Disponible desde el servidor: '+have+'. La sesión dura 30 días en este dispositivo.'));}
+    else{const b=el('button',{class:'btn primary',type:'button',onclick:()=>{b.disabled=true;pxLogin().then(m=>{toast('Sesión iniciada: '+m,'ok');draw();onChange&&onChange();}).catch(e=>{b.disabled=false;toast(e.message,'err');});}},'Entrar con Google');
+      box.append(b,el('small',{class:'muted'},'Disponible: '+have+'. Entra con tu cuenta autorizada; no hay que pegar claves.'));}};
+  draw();if(PX.cfg&&PX.cfg.cid)gisLoad().catch(()=>{});return box;}
+setTimeout(pxInit,400);
 
 /* =====================================================================
    Pantalla de acceso animada: la Tierra vista desde el espacio.
