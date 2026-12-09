@@ -6402,7 +6402,7 @@ function projectProps(){
 function setTheme(n){document.documentElement.dataset.theme=n;try{localStorage.setItem('gl_theme',n);}catch(e){}}
 function aboutDlg(){sheet({title:'Acerca de GeoLab',width:440,body:el('div',{style:'text-align:center;padding:6px 8px 10px'},el('div',{class:'about-ic',html:ic('layers',40)}),el('h3',{style:'margin:8px 0 2px'},'GeoLab'),el('div',{class:'muted'},'SIG vectorial ligero con interfaz tipo QGIS para macOS e iPadOS'),el('p',{style:'font-size:12.5px'},'Abre y exporta GeoJSON, Shapefile, KML/KMZ y CSV · SRC del proyecto y de capa (CTM12 · EPSG:9377) · tabla de atributos · simbología · caja de herramientas de procesos · asistente Gea.'),el('p',{class:'muted',style:'font-size:11.5px'},'Hecho con Leaflet, Turf.js, proj4js y JSZip. Todo se procesa en tu dispositivo. No es un producto de QGIS.'))});}
 const MENUS=[
- ['Proyecto',()=>[{label:'Nuevo',icon:'newproj',k:'⌘N',cb:newProject},{label:'Abrir…',icon:'folder',k:'⌘O',cb:()=>$('#fileIn').click()},{label:'Guardar como proyecto de QGIS (.qgz)…',icon:'save',cb:saveQgz},{label:'Exportar todas las capas (Shapefile .zip)…',icon:'download',cb:saveAllShp},{label:'Abrir proyecto de QGIS (.qgz / .qgs)…',icon:'layers',cb:pickQgisProject},{label:'Abrir datos de ejemplo',icon:'sparkles',cb:loadSample},{label:'Google Drive',icon:'drive',sub:driveMenuItems()},{sep:1},
+ ['Proyecto',()=>[{label:'Nuevo',icon:'newproj',k:'⌘N',cb:newProject},{label:'Abrir…',icon:'folder',k:'⌘O',cb:()=>$('#fileIn').click()},{label:'Abrir proyecto QGIS (.qgz) desde OneDrive / iCloud…',icon:'folder',cb:()=>{toast('Elige el .qgz y, en la misma selección, el .gpkg o los datos (toca «Ubicaciones» para ir a OneDrive)','ok');pickQgisProject();}},{label:'Guardar como proyecto de QGIS (.qgz)…',icon:'save',cb:saveQgz},{label:'Exportar todas las capas (Shapefile .zip)…',icon:'download',cb:saveAllShp},{label:'Abrir proyecto de QGIS (.qgz / .qgs)…',icon:'layers',cb:pickQgisProject},{label:'Abrir datos de ejemplo',icon:'sparkles',cb:loadSample},{label:'Google Drive',icon:'drive',sub:driveMenuItems()},{sep:1},
    {label:'Guardar proyecto (.geolab)',icon:'save',k:'⌘S',cb:saveProject},{label:'Guardar como JSON legible (.geolab.json)',icon:'save',cb:saveProjectJson},{sep:1},{label:'Composiciones de mapa',icon:'layout',sub:compMenuItems()},{label:'Subir a Felt…',icon:'felt',cb:openFelt},{label:'Traer desde Felt…',icon:'felt',cb:openFeltImport},{label:'Ajustes de conexión con Felt…',icon:'felt',cb:openFeltSettings},{label:'Servicios ArcGIS REST…',icon:'globe',cb:openArcgis},{label:'Descargar OpenStreetMap…',icon:'globe',cb:openOsm},{label:'Colombia: cartografía base y catastro…',icon:'globe',cb:openColombia},{label:'Mapa base de una zona (imagen)…',icon:'download',cb:()=>openRasterDl()},{label:'Probar conexiones…',icon:'globe',cb:openConnTest},{label:'Visor 3D · sketch…',icon:'cube',cb:openViewer3D},{sep:1},{label:'Guardar capa como…',icon:'download',cb:()=>needLayer()&&openExportDialog()},{label:'Exportar mapa como imagen…',icon:'image',cb:openMapExport},{sep:1},{label:'Propiedades…',icon:'gear',k:'⇧⌘P',cb:projectProps}]],
  ['Editar',()=>[{label:'Seleccionar todos los objetos',icon:'selall',cb:()=>needLayer()&&setSelection(S.active,S.active.fc.features.map(f=>f._fid))},{label:'Deseleccionar todo',icon:'deselect',k:'⇧⌘A',cb:()=>needLayer()&&setSelection(S.active,[])},
    {label:'Invertir selección',icon:'inv',cb:()=>needLayer()&&setSelection(S.active,S.active.fc.features.filter(f=>!S.active.sel.has(f._fid)).map(f=>f._fid))},{label:'Seleccionar por expresión…',icon:'selexpr',k:'⌘F3',cb:()=>needLayer()&&openAlgDialog(algById('selexpr'),{input:S.active})},{sep:1},
@@ -7135,9 +7135,13 @@ async function idbDel(k){const d=await idb();return new Promise((res,rej)=>{cons
 const autoSig=()=>S.layers.map(l=>`${l.id}:${l.fc.features.length}:${l.name}:${l.visible}:${JSON.stringify(l.sym).length}:${l.crs}`).join('|')+'|'+S.projCrs+'|'+S.basemap+'|'+(S.overlays||[]).length+'|'+S.projName;
 async function autoSave(force){if(!AUTO.ready||!window.indexedDB)return;try{if(!S.layers.length&&!(S.overlays||[]).length){if(force===true&&AUTO.sig!=='')await idbDel('last');AUTO.sig='';return;}
   const sg=autoSig();if(!force&&sg===AUTO.sig)return;AUTO.sig=sg;await idbSet('last',{t:Date.now(),name:S.projName,n:S.layers.length,json:JSON.stringify(projectJSON())});}catch(e){console.warn('autoguardado',e);}}
-async function autoInit(){try{const s=window.indexedDB?await idbGet('last'):null;
-    if(s&&s.n>0&&!S.layers.length){await new Promise(res=>{sheet({title:'Restaurar la sesión anterior',width:460,onClose:()=>res(),body:el('div',{},el('p',{class:'desc'},`«${s.name}» · ${s.n} capa(s) · guardada automáticamente el ${new Date(s.t).toLocaleString('es-CO')}.`),el('small',{class:'muted'},'GeoLab guarda tu trabajo en este iPad cada pocos segundos y al salir de la app.')),
-        actions:[{label:'Empezar de cero',cb:()=>{idbDel('last');}},{label:'Restaurar',primary:true,cb:()=>{try{loadProject(JSON.parse(s.json));toast('Sesión restaurada','ok');}catch(e){toast('No pude restaurar: '+e.message,'err');}}}]});});}
+function autoSafe(j,budget){ /* deja encendidas solo las capas más livianas hasta un tope de objetos */
+  const ls=(j.layers||[]).map(l=>({l,n:(l.features||[]).length})).sort((a,b)=>a.n-b.n);let tot=0;
+  for(const x of ls){if(x.l.visible===false){continue;}if(tot+x.n<=budget)tot+=x.n;else x.l.visible=false;}return j;}
+async function autoInit(){try{const crashed=(()=>{try{const t=+localStorage.getItem('gl_busy');return t&&Date.now()-t<6*3600e3;}catch(e){return false;}})();try{localStorage.removeItem('gl_busy');}catch(e){}
+    const s=window.indexedDB?await idbGet('last'):null;
+    if(s&&s.n>0&&!S.layers.length){await new Promise(res=>{sheet({title:'Restaurar la sesión anterior',width:460,onClose:()=>res(),body:el('div',{},el('p',{class:'desc'},`«${s.name}» · ${s.n} capa(s) · guardada automáticamente el ${new Date(s.t).toLocaleString('es-CO')}.`),el('small',{class:'muted'},crashed?'La última vez la app se cerró mientras cargaba (probablemente por memoria). Se restaurará en modo seguro: las capas pesadas quedan apagadas y las enciendes cuando las necesites.':'GeoLab guarda tu trabajo en este iPad cada pocos segundos y al salir de la app.')),
+        actions:[{label:'Empezar de cero',cb:()=>{idbDel('last');}},{label:crashed?'Restaurar en modo seguro':'Restaurar',primary:true,cb:()=>{try{loadGuard(true);const j=JSON.parse(s.json);const tot=(j.layers||[]).reduce((a,l)=>a+(l.features||[]).length,0);if(crashed)autoSafe(j,6000);else if(tot>40000)autoSafe(j,20000);loadProject(j);toast(crashed||tot>40000?'Sesión restaurada · capas pesadas apagadas':'Sesión restaurada','ok');setTimeout(()=>loadGuard(false),6000);}catch(e){loadGuard(false);toast('No pude restaurar: '+e.message,'err');}}}]});});}
   }catch(e){console.warn(e);}
   AUTO.ready=true;AUTO.sig=autoSig();
   setInterval(()=>autoSave(false),20000);
@@ -7347,7 +7351,7 @@ async function qreadLayer(L,m){ // devuelve {features,crs}
     else if(m.kind==='shp')await loadFiles(m.group.filter(f=>/\.(shp|dbf|prj|cpg|shx)$/i.test(f.name)));else await loadFiles([m.main]);}finally{IMPORT_HOOK=null;}
   return got;}
 async function qgsApply(P,files,opts){
-  const{layouts=true,hidden=true}=opts||{};busy('Abriendo proyecto QGIS…');const rep={ok:0,missing:[],skipped:[],hidden:hidden};
+  const{layouts=true,hidden=true}=opts||{};loadGuard(true);busy('Abriendo proyecto QGIS…');const rep={ok:0,missing:[],skipped:[],hidden:hidden};
   try{
     [...S.layers].forEach(removeLayer);(S.overlays||[]).slice().forEach(removeOverlay);
     S.projName=P.name;if(P.crs)setProjectCrs(P.crs,true);S.layouts=[];
@@ -7365,14 +7369,21 @@ async function qgsApply(P,files,opts){
     if(P.extent&&P.extent.every(isFinite)){try{const tr=xform(P.crs,'EPSG:4326');const a=tr([P.extent[0],P.extent[1]]),b=tr([P.extent[2],P.extent[3]]);map.fitBounds([[a[1],a[0]],[b[1],b[0]]],{animate:false});}catch(e){zoomAll();}}else zoomAll();
     if(layouts){for(const lay of P.layouts){for(const it of lay.items){if(it.layerIds){it.layers=it.layerIds.map(i=>nameToGL[i]).filter(Boolean);delete it.layerIds;}}S.layouts.push(lay);}}
     renderLayers();renderTitle();
-  }finally{busy(false);}return rep;}
+  }finally{busy(false);setTimeout(()=>loadGuard(false),6000);}return rep;}
+
+/* protección: si la app se cierra durante una carga, la próxima vez se restaura en modo seguro */
+function loadGuard(on){try{if(on)localStorage.setItem('gl_busy',String(Date.now()));else localStorage.removeItem('gl_busy');}catch(e){}}
+async function layersLightOn(budget=15000){
+  const ls=[...S.layers].filter(l=>l.gt!=='none').sort((a,b)=>a.fc.features.length-b.fc.features.length);let tot=0,on=[],off=[];
+  for(const l of ls){const n=l.fc.features.length;if(tot+n<=budget){tot+=n;busy('Encendiendo «'+l.name+'»…');setVisible(l,true);on.push(l.name);await new Promise(r=>setTimeout(r,30));}else off.push(l.name+' ('+n+')');}
+  busy(false);try{zoomAll();}catch(e){}toast(on.length+' capa(s) encendidas'+(off.length?' · '+off.length+' pesadas siguen apagadas':''),'ok');return{on,off};}
 
 function qgsReport(rep,P){
   const li=[];if(rep.missing.length)li.push(el('div',{},el('b',{},`Sin datos (${rep.missing.length}): `),rep.missing.map(l=>`${l.name} → ${qbase(l.file)}`).join(' · ')));
   if(rep.hidden&&rep.ok)li.push(el('div',{style:'color:#1f6feb'},el('b',{},'Las capas se cargaron apagadas '),'para no saturar el iPad. Enciende con la casilla solo las que necesites.'));
   if(rep.skipped.length)li.push(el('div',{},el('b',{},'Avisos: '),rep.skipped.join(' · ')));
   if(P.layouts.length)li.push(el('div',{},el('b',{},'Composiciones: '),P.layouts.map(l=>l.name+(l.note?` (${l.note})`:'')).join(' · ')+'. Ábrelas en Proyecto ▸ Composiciones.'));
-  sheet({title:`Proyecto «${P.name}» abierto`,width:560,body:el('div',{class:'form',style:'font-size:12.5px;display:grid;gap:8px'},el('div',{},el('b',{},`${rep.ok} capa(s) con datos`)),...li,el('small',{class:'muted'},'El aspecto de las composiciones puede variar un poco respecto a QGIS (el mapa se dibuja en Web Mercator).')),actions:rep.missing.length?[{label:'Buscar los datos que faltan…',primary:true,cb:()=>setTimeout(()=>qgsDialog(P,QGS.files),50)},{label:'Cerrar'}]:[{label:'Entendido',primary:true}]});}
+  sheet({title:`Proyecto «${P.name}» abierto`,width:560,body:el('div',{class:'form',style:'font-size:12.5px;display:grid;gap:8px'},el('div',{},el('b',{},`${rep.ok} capa(s) con datos`)),...li,el('small',{class:'muted'},'El aspecto de las composiciones puede variar un poco respecto a QGIS (el mapa se dibuja en Web Mercator).')),actions:(()=>{const a=[];if(rep.hidden&&rep.ok)a.push({label:'Encender las capas ligeras',primary:true,cb:()=>{setTimeout(()=>layersLightOn(15000),50);}});if(rep.missing.length)a.push({label:'Buscar los datos que faltan…',primary:!a.length,cb:()=>setTimeout(()=>qgsDialog(P,QGS.files),50)});a.push({label:a.length?'Cerrar':'Entendido',primary:!a.length});return a;})()});}
 
 /* ---- los datos que ya indicaste se recuerdan para la próxima vez que abras el mismo proyecto ---- */
 const qcKey=P=>'qdata:'+qnorm(P.name);
