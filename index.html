@@ -5707,9 +5707,9 @@ function saveFile(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href);},4000);}
 
 /* ===== proyecto ===== */
-function projectJSON(){return{app:'geolab-project',v:2,layouts:S.layouts||[],models:(typeof mbSaved==='function'?mbSaved():{}),felt:S.felt||null,m3d:(typeof V3!=='undefined'&&V3.specs)||[],dash:S.dash||null,notes:S.notes||[],terr:(typeof TE!=='undefined'?TE.edits.map(e=>({id:e.id,name:e.name,poly:e.poly,mode:e.mode,val:e.val,w:e.w})):[]),name:S.projName,projCrs:S.projCrs,basemap:S.basemap,baseOp:S.baseOp,baseOn:S.baseOn,overlays:(S.overlays||[]).map(o=>({kind:o.kind,name:o.name,url:o.url,opts:o.opts,attr:o.attr,visible:o.visible,opacity:o.opacity})),view:{c:map.getCenter(),z:map.getZoom()},layers:[...S.layers].reverse().map(l=>({name:l.name,crs:l.crs,visible:l.visible,sym:l.sym,opacity:l.opacity,features:l.fc.features.map(f=>({type:'Feature',properties:f.properties,geometry:f.geometry}))}))};}
+function projectJSON(){return{app:'geolab-project',v:2,layouts:S.layouts||[],models:(typeof mbSaved==='function'?mbSaved():{}),felt:S.felt||null,m3d:(typeof V3!=='undefined'&&V3.specs)||[],dash:S.dash||null,notes:S.notes||[],terr:(typeof TE!=='undefined'?TE.edits.map(e=>({id:e.id,name:e.name,poly:e.poly,mode:e.mode,val:e.val,w:e.w})):[]),name:S.projName,projCrs:S.projCrs,basemap:S.basemap,baseOp:S.baseOp,baseOn:S.baseOn,overlays:(S.overlays||[]).map(o=>({kind:o.kind,name:o.name,url:o.url,opts:o.opts,attr:o.attr,visible:o.visible,opacity:o.opacity})),view:{c:map.getCenter(),z:map.getZoom()},layers:[...S.layers].reverse().map(l=>({name:l.name,crs:l.crs,visible:l.visible,sym:l.sym,opacity:l.opacity,gtHint:l.gtHint||undefined,features:l.fc.features.map(f=>({type:'Feature',properties:f.properties,geometry:f.geometry}))}))};}
 function loadProject(j){S.projName=j.name||S.projName;S.layouts=j.layouts||[];S.felt=j.felt||null;S.dash=j.dash||null;S.notes=j.notes||[];if(typeof TE!=='undefined'){TE.edits=(j.terr||[]).map(e=>({...e,vol:{cut:0,fill:0,area:0}}));TE.uid=Math.max(1,...TE.edits.map(e=>e.id+1));}NOTE.uid=Math.max(1,...S.notes.map(n=>n.id+1));if(typeof noteRenderAll==='function')setTimeout(noteRenderAll,50);if(j.m3d&&typeof v3loadSpecs==='function')v3loadSpecs(j.m3d);if(j.models&&typeof mbPut==='function'&&Object.keys(j.models).length)mbPut({...mbSaved(),...j.models});if(j.projCrs)setProjectCrs(j.projCrs,true);S.baseOp=j.baseOp??1;S.baseOn=j.baseOn!==false;if(j.basemap)setBasemap(j.basemap);(j.overlays||[]).forEach(o=>addOverlay({...o,quiet:true}));
-  for(const l of j.layers||[])addLayer({name:l.name,features:l.features,crs:l.crs,sym:l.sym,visible:l.visible,opacity:l.opacity,silent:true});
+  for(const l of j.layers||[]){const nl=addLayer({name:l.name,features:l.features,crs:l.crs,sym:l.sym,visible:l.visible,opacity:l.opacity,silent:true});if(l.gtHint){nl.gtHint=l.gtHint;if(nl.gt==='none')nl.gt=l.gtHint;}}
   if(j.view)map.setView(j.view.c,j.view.z);renderLayers();renderTitle();toast('Proyecto abierto','ok');}
 
 /* =====================================================================
@@ -5784,7 +5784,7 @@ function styleFor(L0,f){
   const sel=L0.sel.has(f._fid);
   return{color:sel?'#ffd60a':line,weight:sel?(wd+2.2):wd,opacity:vis?1:0,fillColor:fill,fillOpacity:vis?fo:0,dashArray:s.dash||null,radius:sel?s.radius+2:s.radius,lineCap:'round',lineJoin:'round',stroke:true};}
 function restyle(L0,rl=true){if(L0.lf)L0.lf.setStyle(f=>styleFor(L0,f));refreshLabels();if(rl)renderLayers();}
-function rebuild(L0){L0.gt=geomKind(L0.fc.features);buildLF(L0);reorderPanes();refreshLabels();renderLayers();}
+function rebuild(L0){L0.gt=geomKind(L0.fc.features);if(L0.gt==='none'&&L0.gtHint)L0.gt=L0.gtHint;buildLF(L0);reorderPanes();refreshLabels();renderLayers();}
 function setVisible(L0,v){L0.visible=v;if(v)L0.lf.addTo(map);else map.removeLayer(L0.lf);refreshLabels();renderLayers();}
 function removeLayer(L0){if(L0.lf)map.removeLayer(L0.lf);const p=map.getPane('lyr'+L0.id);p&&p.remove();S.layers=S.layers.filter(l=>l!==L0);if(S.active===L0)S.active=S.layers[0]||null;if(TBL.layer===L0)closeTable();renderLayers();renderInspector();refreshLabels();updateStatusSel();}
 function setActive(L0){S.active=L0;renderLayers();renderInspector();if(TBL.open&&L0)openTable(L0);updateStatusSel();}
@@ -6177,7 +6177,7 @@ function popMenu(anchor,items,{align='left',parent=null}={}){
 function promptSheet(title,label,value,cb,{type='text',action='Aceptar'}={}){const inp=el('input',{type,value:value??'',style:'width:100%;height:42px'});const b=el('div',{class:'form'},el('div',{class:'frow'},el('label',{},label),inp));
   sheet({title,body:b,width:420,actions:[{label:'Cancelar'},{label:action,primary:true,cb:()=>cb(inp.value)}]});setTimeout(()=>inp.focus(),260);inp.addEventListener('keydown',e=>{if(e.key==='Enter')$('.sheet-f .primary')?.click();});}
 function confirmSheet(title,msg,cb,danger){sheet({title,body:el('p',{style:'margin:6px 0'},msg),width:400,actions:[{label:'Cancelar'},{label:danger||'Aceptar',primary:!danger,danger:!!danger,cb}]});}
-const switchEl=(val,on)=>{const b=el('button',{class:'sw'+(val?' on':''),type:'button'});b.value=!!val;b.addEventListener('click',()=>{b.value=!b.value;b.classList.toggle('on',b.value);on&&on(b.value);});return b;};
+const switchEl=(val,on)=>{const b=el('button',{class:'sw'+(val?' on':''),type:'button'});let v=!!val;Object.defineProperty(b,'value',{get:()=>v,set:x=>{v=!!x;b.classList.toggle('on',v);},configurable:true});b.addEventListener('click',()=>{b.value=!v;on&&on(v);});return b;};
 const colorIn=(v,on)=>{const i=el('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(v)?v:'#808080'});i.addEventListener('input',()=>on(i.value));return i;};
 const rangeIn=(v,a,b,st,on)=>{const i=el('input',{type:'range',min:a,max:b,step:st,value:v});i.addEventListener('input',()=>on(+i.value));return i;};
 const selIn=(opts,v,on)=>{const s=el('select');for(const[k,l] of opts)s.append(el('option',{value:k},l));s.value=v;s.addEventListener('change',()=>on(s.value));return s;};
@@ -6412,7 +6412,7 @@ const MENUS=[
    {label:'Paneles',icon:'sidebar',sub:[{label:'Explorador',check:panelOn('browser'),cb:()=>togglePanel('browser')},{label:'Capas',check:panelOn('layers'),cb:()=>togglePanel('layers')},{label:'Caja de herramientas de procesos',check:panelOn('tools'),cb:()=>togglePanel('tools')}]},
    {label:'Mapa base',icon:'map',sub:[{label:'Galería de mapas base…',icon:'map',cb:openBasemaps},{sep:1},...Object.entries(BASEMAPS).map(([k,b])=>({label:b.name,check:S.basemap===k,cb:()=>{S.baseOn=true;setBasemap(k);}}))]},{sep:1},
    {label:'Tabla de atributos',icon:'table',k:'F6',cb:()=>needLayer()&&openTable(S.active)},{label:'Aspecto oscuro',icon:'moon',check:document.documentElement.dataset.theme==='dark',cb:()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}]],
- ['Capa',()=>[{label:'Administrador de fuentes de datos…',icon:'globe',k:'⌘L',cb:()=>openDSM()},{label:'Añadir capa vectorial…',icon:'addvec',k:'⇧⌘V',cb:()=>$('#fileIn').click()},{label:'Añadir capa de servicio ArcGIS REST…',icon:'layers',cb:()=>openDSM('arc')},{label:'Añadir mosaicos XYZ / WMS…',icon:'map',sub:[{label:'Mosaicos XYZ…',cb:()=>openDSM('xyz')},{label:'Servicio WMS…',cb:()=>openDSM('wms')}]},{sep:1},{label:'Abrir tabla de atributos',icon:'table',k:'F6',cb:()=>needLayer()&&openTable(S.active)},{label:'Propiedades de la capa…',icon:'gear',cb:()=>needLayer()&&openProps(S.active)},{sep:1},
+ ['Capa',()=>[{label:'Nueva capa de dibujo con el lápiz…',icon:'pencil',cb:()=>penNewLayer()},{sep:1},{label:'Administrador de fuentes de datos…',icon:'globe',k:'⌘L',cb:()=>openDSM()},{label:'Añadir capa vectorial…',icon:'addvec',k:'⇧⌘V',cb:()=>$('#fileIn').click()},{label:'Añadir capa de servicio ArcGIS REST…',icon:'layers',cb:()=>openDSM('arc')},{label:'Añadir mosaicos XYZ / WMS…',icon:'map',sub:[{label:'Mosaicos XYZ…',cb:()=>openDSM('xyz')},{label:'Servicio WMS…',cb:()=>openDSM('wms')}]},{sep:1},{label:'Abrir tabla de atributos',icon:'table',k:'F6',cb:()=>needLayer()&&openTable(S.active)},{label:'Propiedades de la capa…',icon:'gear',cb:()=>needLayer()&&openProps(S.active)},{sep:1},
    {label:'Guardar como…',icon:'download',cb:()=>needLayer()&&openExportDialog(S.active)},{label:'Duplicar capa',icon:'copy',cb:()=>needLayer()&&dupLayer(S.active)},{label:'Renombrar capa…',icon:'edit',cb:()=>needLayer()&&renameLayer(S.active)},{label:'Quitar capa',icon:'trash',danger:true,cb:()=>needLayer()&&removeLayer(S.active)},{sep:1},
    {label:'Asignar SRC a la capa…',icon:'crs',cb:()=>needLayer()&&layerCrsPick(S.active)},{label:'Etiquetado',icon:'lab',cb:()=>needLayer()&&openProps(S.active,'lab')}]],
  ['Configuración',()=>[{label:'Conexión con Felt…',icon:'felt',cb:openFeltSettings},{label:'Propiedades del proyecto – SRC…',icon:'crs',cb:projectProps},{label:'Cambiar SRC del proyecto a CTM12 (EPSG:9377)',icon:'crs',cb:()=>setProjectCrs('EPSG:9377')},{sep:1},{label:'Asistente Gea: clave de la API de Claude…',icon:'chat',cb:()=>apiSettings()},{label:'Aspecto oscuro',icon:'moon',check:document.documentElement.dataset.theme==='dark',cb:()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')}]],
@@ -8908,9 +8908,9 @@ function penAdd(kind,geom){
   const k=PEN_KINDS[kind];let L0=penDestLayer();PEN.n[kind]++;
   const props={nombre:`${k.nm} ${PEN.n[kind]}`,creado:new Date().toISOString().slice(0,16).replace('T',' ')};
   const f={type:'Feature',properties:props,geometry:geom};
-  if(L0){const nf=prepFeature(f);L0.fc.features.push(nf);rebuild(L0);PEN.stack.push({L:L0,f:nf});return nf;}
+  if(L0){const nf=prepFeature(f);L0.fc.features.push(nf);rebuild(L0);PEN.stack.push({L:L0,f:nf});penAskName(nf,L0);return nf;}
   L0=addLayer({name:k.lay,features:[f],crs:'EPSG:4326',silent:true});setActive(L0);if(kind==='poly'){L0.sym.fill='#e5532d';L0.sym.fillOp=.25;L0.sym.stroke='#e5532d';}else if(kind==='line')L0.sym.stroke='#e5532d';
-  rebuild(L0);const nf=L0.fc.features[0];PEN.stack.push({L:L0,f:nf});renderLayers&&renderLayers();return nf;}
+  rebuild(L0);const nf=L0.fc.features[0];PEN.stack.push({L:L0,f:nf});renderLayers&&renderLayers();penAskName(nf,L0);return nf;}
 function penUndo(){
   if(PEN.pts.length){PEN.pts.pop();penDraw();penBar();return;}
   const s=PEN.stack.pop();if(!s){toast('Nada que deshacer','err');return;}
@@ -8935,6 +8935,34 @@ function penCancel(){penClear();penBar();}
 function penErase(ll){const L0=S.active;if(!L0){toast('Elige una capa activa para borrar','err');return;}
   const hit=hitTest(L0,ll,18)[0];if(!hit){toast('Nada bajo el lápiz en «'+L0.name+'»','err');return;}
   const i=L0.fc.features.indexOf(hit);L0.fc.features.splice(i,1);L0.sel.delete(hit._fid);rebuild(L0);renderLayers&&renderLayers();toast('Objeto borrado','ok');}
+
+/* ---- crear una capa nueva desde cero para dibujar con el lápiz ---- */
+const PEN_COL={point:'#e5532d',line:'#2d6cdf',poly:'#2e9d4f'};
+function penNewLayer(kind0){
+  let kind=kind0&&PEN_KINDS[kind0]?kind0:'poly',col=PEN_COL[kind];
+  const nm=el('input',{type:'text',value:'Dibujo '+(S.layers.filter(l=>l.gtHint).length+1),style:'width:100%;height:42px'});
+  const cp=el('input',{type:'color',value:col,style:'width:60px;height:42px;padding:2px'});
+  const ask=switchEl(false);
+  const kinds=el('div',{class:'seg'});
+  const drawK=()=>{kinds.innerHTML='';for(const[k,l] of [['point','● Puntos'],['line','╱ Líneas'],['poly','▱ Polígonos']])kinds.append(el('button',{class:kind===k?'on':'',onclick:()=>{kind=k;cp.value=PEN_COL[k];drawK();}},l));};drawK();
+  const free=el('div',{class:'seg'});let style='free';
+  const drawS=()=>{free.innerHTML='';for(const[k,l] of [['free','Trazo a mano alzada'],['vert','Vértices']])free.append(el('button',{class:style===k?'on':'',onclick:()=>{style=k;drawS();}},l));};drawS();
+  sheet({title:'Nueva capa de dibujo',width:460,body:el('div',{class:'form',style:'display:grid;gap:12px'},
+    el('div',{class:'frow'},el('label',{},'Nombre de la capa'),nm),
+    el('div',{class:'frow'},el('label',{},'¿Qué vas a dibujar?'),kinds),
+    el('div',{class:'frow'},el('label',{},'Color'),cp),
+    el('div',{class:'frow'},el('label',{},'Forma de dibujar (líneas y polígonos)'),free),
+    el('div',{class:'inl',style:'justify-content:space-between'},el('span',{style:'font-size:13px'},'Pedir un nombre al terminar cada dibujo'),ask),
+    el('small',{class:'muted'},'Se crea una capa vacía y se activa el lápiz: dibuja con el Apple Pencil y cada trazo queda como un objeto de esa capa. Después puedes editarla, ver su tabla de atributos y exportarla.')),
+    actions:[{label:'Cancelar'},{label:'Crear y dibujar',primary:true,cb:()=>{
+      const k=PEN_KINDS[kind];const l0=addLayer({name:(nm.value||'Dibujo').trim(),features:[],crs:'EPSG:4326',silent:true});
+      l0.gtHint=k.gt;l0.gt=k.gt;l0.sym=defaultSym(k.gt);const c=cp.value||PEN_COL[kind];
+      if(k.gt==='point'){l0.sym.fill=c;}else if(k.gt==='line'){l0.sym.stroke=c;}else{l0.sym.fill=c;l0.sym.fillOp=.28;l0.sym.stroke=c;}
+      buildLF(l0);setActive(l0);renderLayers();PEN.kind=kind;PEN.style=style;PEN.ask=ask.value;PEN.base=l0.name;PEN.n[kind]=0;
+      if(S.tool!=='pencil')setTool('pencil');else penBar();}}]});}
+/* nombre propio para cada dibujo si así se pidió */
+function penAskName(nf,L0){if(!PEN.ask||!nf)return;const cur=nf.properties.nombre;
+  promptSheet('Nombre del dibujo','Nombre',cur,v=>{nf.properties.nombre=v||cur;if(L0&&typeof refreshLabels==='function')refreshLabels();renderLayers&&renderLayers();},{action:'Guardar'});}
 
 /* ---- eventos ---- */
 function penInit(){
@@ -8990,6 +9018,7 @@ function penBar(){if(!penOn())return;const fb=$('#floatbar');if(!fb)return;fb.in
   fb.append(el('button',{class:'btn sm'+(PEN.snap?' primary':''),title:'Imán a vértices existentes',onclick:()=>{PEN.snap=!PEN.snap;penBar();}},'Imán'),
     el('button',{class:'btn sm'+(PEN.input==='any'?' primary':''),title:PEN.input==='any'?'Dibuja también con el dedo':'Solo el lápiz dibuja; el dedo mueve el mapa',onclick:()=>{PEN.input=PEN.input==='any'?'pen':'any';penBar();toast(PEN.input==='any'?'Dibujas con lápiz y dedo':'Solo el lápiz dibuja; los dedos mueven el mapa','ok');}},PEN.input==='any'?'Lápiz + dedo':'Solo lápiz'));
   if(PEN.style==='vert'&&PEN.kind!=='point'&&PEN.kind!=='erase')fb.append(el('button',{class:'btn sm primary',onclick:penFinish},'Terminar'),el('button',{class:'btn sm',onclick:penCancel},'Cancelar'));
+  fb.append(el('button',{class:'btn sm primary',onclick:()=>penNewLayer(PEN.kind==='erase'?'poly':PEN.kind)},'＋ Nueva capa'));
   fb.append(el('button',{class:'btn sm',onclick:penUndo},'↶ Deshacer'));
   fb.append(el('span',{class:'txt sub'},PEN.kind==='erase'?'Toca un objeto de la capa activa':`→ ${d?d.name:k.lay}`));}
 
