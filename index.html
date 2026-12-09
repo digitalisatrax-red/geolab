@@ -1431,6 +1431,18 @@ body.pan-drag{cursor:col-resize;-webkit-user-select:none;user-select:none}
 .hlp-a{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.hlp-a .btn{min-height:44px;padding:0 16px;font-size:14px}
 .hlp-empty{padding:20px;text-align:center;opacity:.7}
 @media (max-width:700px){#hlp.w0,#hlp.w1,#hlp.w2{width:calc(100vw - 16px)}}
+/* barra de herramientas y de menús: si no caben, pasan a una segunda fila */
+#toolbars{height:auto!important;min-height:42px;flex-wrap:wrap;overflow:visible!important;padding:3px 8px;row-gap:2px}
+#menubar{height:auto!important;min-height:30px;flex-wrap:wrap;overflow:visible!important}
+#toolbars>.qg{flex:none}
+/* botón mostrar/ocultar Gea */
+.geatog{position:fixed;right:104px;bottom:58px;z-index:1210;height:38px;padding:0 14px;border-radius:19px;border:0;background:rgba(255,255,255,.96);color:#1c1c1e;font-size:14px;font-weight:600;box-shadow:0 3px 14px rgba(0,0,0,.3);touch-action:manipulation}
+[data-theme=dark] .geatog{background:rgba(60,60,64,.96);color:#fff}
+body.gea-off #orbwrap,body.gea-off #chat{display:none!important}
+body.gea-off .geatog{right:18px;bottom:50px;background:#2d6cdf;color:#fff}
+@media (max-width:700px){.geatog{right:92px;bottom:54px}body.gea-off .geatog{right:10px;bottom:46px}}
+body.v3open .geatog,body.dashopen .geatog{z-index:1310}
+.hello{pointer-events:none}
 
 </style>
 </head>
@@ -10680,8 +10692,11 @@ function mcxInit(){
 function mcxButton(){if(document.getElementById('mcxBtn'))return;
   const b=el('button',{id:'mcxBtn',class:'mcxbtn',title:'Menú rápido de un objeto: toca aquí y luego toca el objeto en el mapa',onclick:()=>mcxArm(!MCX.arm)},'☰');document.body.append(b);
   const c=map.getContainer();
-  const hit=e=>{if(!MCX.arm)return;if(e.target.closest('.leaflet-control,.ident,#floatbar,.zbar,#mcxBtn'))return;e.preventDefault();e.stopPropagation();
-    if(e.type==='click'){const r=c.getBoundingClientRect();mcxArm(false);mcxOpen(map.containerPointToLatLng([e.clientX-r.left,e.clientY-r.top]),{x:e.clientX,y:e.clientY});}};
+  const hit=e=>{if(!MCX.arm){if(e.type==='click'&&Date.now()-(MCX.sw||0)<700){e.preventDefault();e.stopPropagation();}return;}
+    if(e.target.closest('.leaflet-control,.ident,#floatbar,.zbar,#mcxBtn'))return;e.preventDefault();e.stopPropagation();
+    /* en el iPad el toque cancela el «click»: se abre al levantar el lápiz/dedo (pointerup, touchend) o con el clic del ratón */
+    if(['pointerup','touchend','click'].includes(e.type)){const t=(e.changedTouches&&e.changedTouches[0])||e;const r=c.getBoundingClientRect();MCX.sw=Date.now();mcxArm(false);
+      mcxOpen(map.containerPointToLatLng([t.clientX-r.left,t.clientY-r.top]),{x:t.clientX,y:t.clientY});}};
   ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'].forEach(t=>c.addEventListener(t,hit,true));}
 function mcxArm(on){MCX.arm=!!on;const b=document.getElementById('mcxBtn');if(b)b.classList.toggle('on',MCX.arm);const c=map&&map.getContainer();if(c)c.style.cursor=MCX.arm?'help':'';
   if(MCX.arm)toast('☰ listo: ahora toca un objeto del mapa para abrir su menú (toca ☰ otra vez para cancelar)','ok');}
@@ -10935,6 +10950,21 @@ function hlpButton(){
 }
 document.addEventListener('keydown',e=>{if(e.key==='F1'){e.preventDefault();hlpToggle();}});
 setTimeout(()=>{try{hlpButton();}catch(e){}},800);
+
+/* ---- Mostrar / ocultar a Gea con un solo botón ---- */
+function geaApply(off){
+  document.body.classList.toggle('gea-off',!!off);
+  try{localStorage.setItem('gl_geaoff',off?'1':'');}catch(e){}
+  if(off){try{toggleChat(false);}catch(e){}document.querySelector('.hello')?.remove();}
+  const b=document.getElementById('geaTog');if(b)b.textContent=off?'Mostrar a Gea':'Ocultar a Gea';
+}
+function geaButton(){
+  if(document.getElementById('geaTog'))return;
+  let off=false;try{off=!!localStorage.getItem('gl_geaoff');}catch(e){}
+  document.body.append(el('button',{id:'geaTog',class:'geatog',title:'Mostrar u ocultar el asistente Gea',onclick:()=>geaApply(!document.body.classList.contains('gea-off'))},''));
+  geaApply(off);
+}
+setTimeout(()=>{try{geaButton();}catch(e){}},900);
 
 /* =====================================================================
    Pantalla de acceso animada: la Tierra vista desde el espacio.
