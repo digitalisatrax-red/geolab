@@ -1,4 +1,4 @@
-/* GeoLab — puerta de acceso (Cloudflare Pages, modo avanzado).
+/* Geolaboratorio — puerta de acceso (Cloudflare Pages, modo avanzado).
    Guarda las claves de Claude/OpenAI como secretos del servidor y solo las usa
    si quien llama inició sesión con una cuenta de Google autorizada.
    Variables (Cloudflare ▸ Pages ▸ Configuración ▸ Variables y secretos):
@@ -32,7 +32,7 @@ async function login(env,req){
   if(t.aud!==env.GOOGLE_CLIENT_ID&&t.azp!==env.GOOGLE_CLIENT_ID)return json({error:'El inicio de sesión no corresponde a esta aplicación'},401);
   const email=String(t.email||'').toLowerCase();
   if(!email||String(t.email_verified)!=='true')return json({error:'Tu cuenta de Google no entregó un correo verificado'},401);
-  if(!allowed(env).includes(email))return json({error:'Esta cuenta ('+email+') no está autorizada para usar la IA de GeoLab'},403);
+  if(!allowed(env).includes(email))return json({error:'Esta cuenta ('+email+') no está autorizada para usar la IA de Geolaboratorio'},403);
   return json({...await mint(env,email),email});}
 async function proxy(env,req,prov){
   const who=await check(env,req);if(!who)return json({error:{message:'Sesión no válida o vencida. Vuelve a entrar con Google.'}},401);
