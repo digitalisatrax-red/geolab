@@ -1,7 +1,7 @@
 {
- "name": "GeoLab — SIG vectorial",
- "short_name": "GeoLab",
- "description": "SIG vectorial tipo QGIS con asistente de IA, modelador y CTM12",
+ "name": "Geolaboratorio — SIG + IA",
+ "short_name": "Geolaboratorio",
+ "description": "Laboratorio dinámico para integrar SIG e inteligencia artificial · Colombia · Caldas",
  "lang": "es",
  "start_url": "./",
  "scope": "./",
