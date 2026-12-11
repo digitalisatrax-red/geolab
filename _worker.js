@@ -46,9 +46,24 @@ async function proxy(env,req,prov){
   for(const k of['max_tokens','max_completion_tokens'])if(b[k])b[k]=Math.min(+b[k]||1024,8192);b.stream=false;
   const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(b)});
   return new Response(r.body,{status:r.status,headers:{'content-type':r.headers.get('content-type')||'application/json','cache-control':'no-store'}});}
+/* Puerta de datos abiertos: reenvía SOLO lecturas (GET) hacia servidores públicos de datos geográficos, para saltar el bloqueo CORS del navegador.
+   No guarda nada ni usa claves. Lista cerrada de dominios. */
+const GEO_OK=['.gov.co','.org.co','.edu.co','siatac.co','arcgis.com','arcgisonline.com','globalforestwatch.org','unep-wcmc.org','protectedplanet.net','resourcewatch.org','landmarkmap.org','wri.org','geoboundaries.org','gbif.org','nasa.gov','noaa.gov','usgs.gov','copernicus.eu','esri.com','mapbiomas.org','ign.es','audubon.org'];
+const geoHostOk=h=>/^[a-z0-9.-]+$/.test(h)&&!/^(\d+\.){3}\d+$/.test(h)&&h!=='localhost'&&GEO_OK.some(s=>h===s.replace(/^\./,'')||h.endsWith(s.startsWith('.')?s:'.'+s));
+async function geo(req,u){
+  if(req.method!=='GET')return json({error:'Solo lectura (GET)'},405);
+  let t;try{t=new URL(u.searchParams.get('u')||'');}catch(e){return json({error:'Dirección no válida'},400);}
+  if(t.protocol!=='https:'&&t.protocol!=='http:')return json({error:'Protocolo no permitido'},400);
+  if(!geoHostOk(t.hostname.toLowerCase()))return json({error:'Este servidor no está en la lista de datos abiertos permitidos: '+t.hostname},403);
+  let r;try{r=await fetch(t.toString(),{redirect:'manual',headers:{'user-agent':'Geolaboratorio/1.0 (datos abiertos)',accept:'*/*'}});
+    if(r.status>=300&&r.status<400&&r.headers.get('location')){const t2=new URL(r.headers.get('location'),t);if(!geoHostOk(t2.hostname.toLowerCase()))return json({error:'Redirección no permitida'},403);r=await fetch(t2.toString(),{redirect:'follow',headers:{'user-agent':'Geolaboratorio/1.0 (datos abiertos)'}});}}
+  catch(e){return json({error:'El servidor de origen no respondió'},502);}
+  const h=new Headers();h.set('content-type',r.headers.get('content-type')||'application/octet-stream');h.set('access-control-allow-origin','*');h.set('cache-control','public, max-age=300');
+  return new Response(r.body,{status:r.status,headers:h});}
 export default{async fetch(req,env){
   const u=new URL(req.url);
   if(u.pathname==='/api/config'&&req.method==='GET')return json({geolab:1,cid:env.GOOGLE_CLIENT_ID||'',ready:!!(env.GOOGLE_CLIENT_ID&&allowed(env).length),anthropic:!!env.ANTHROPIC_API_KEY,openai:!!env.OPENAI_API_KEY});
+  if(u.pathname==='/api/geo')return geo(req,u);
   if(u.pathname==='/api/login'&&req.method==='POST')return login(env,req);
   const m=/^\/api\/ai\/(anthropic|openai)$/.exec(u.pathname);
   if(m&&req.method==='POST')return proxy(env,req,m[1]);
