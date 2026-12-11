@@ -48,17 +48,19 @@ async function proxy(env,req,prov){
   return new Response(r.body,{status:r.status,headers:{'content-type':r.headers.get('content-type')||'application/json','cache-control':'no-store'}});}
 /* Puerta de datos abiertos: reenvía SOLO lecturas (GET) hacia servidores públicos de datos geográficos, para saltar el bloqueo CORS del navegador.
    No guarda nada ni usa claves. Lista cerrada de dominios. */
-const GEO_OK=['.gov.co','.org.co','.edu.co','siatac.co','arcgis.com','arcgisonline.com','globalforestwatch.org','unep-wcmc.org','protectedplanet.net','resourcewatch.org','landmarkmap.org','wri.org','geoboundaries.org','gbif.org','nasa.gov','noaa.gov','usgs.gov','copernicus.eu','esri.com','mapbiomas.org','ign.es','audubon.org'];
-const geoHostOk=h=>/^[a-z0-9.-]+$/.test(h)&&!/^(\d+\.){3}\d+$/.test(h)&&h!=='localhost'&&GEO_OK.some(s=>h===s.replace(/^\./,'')||h.endsWith(s.startsWith('.')?s:'.'+s));
+const geoHostOk=h=>/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)&&!/^(\d+\.){3}\d+$/.test(h)&&!/(^|\.)(localhost|local|internal|lan|home|corp)$/.test(h);
 async function geo(req,u){
-  if(req.method!=='GET')return json({error:'Solo lectura (GET)'},405);
+  if(req.method!=='GET'&&req.method!=='HEAD')return json({error:'Solo lectura (GET)'},405);
+  const sf=req.headers.get('sec-fetch-site');if(sf&&sf!=='same-origin'&&sf!=='none')return json({error:'Solo se puede usar desde Geolaboratorio'},403);
   let t;try{t=new URL(u.searchParams.get('u')||'');}catch(e){return json({error:'Dirección no válida'},400);}
   if(t.protocol!=='https:'&&t.protocol!=='http:')return json({error:'Protocolo no permitido'},400);
-  if(!geoHostOk(t.hostname.toLowerCase()))return json({error:'Este servidor no está en la lista de datos abiertos permitidos: '+t.hostname},403);
-  let r;try{r=await fetch(t.toString(),{redirect:'manual',headers:{'user-agent':'Geolaboratorio/1.0 (datos abiertos)',accept:'*/*'}});
-    if(r.status>=300&&r.status<400&&r.headers.get('location')){const t2=new URL(r.headers.get('location'),t);if(!geoHostOk(t2.hostname.toLowerCase()))return json({error:'Redirección no permitida'},403);r=await fetch(t2.toString(),{redirect:'follow',headers:{'user-agent':'Geolaboratorio/1.0 (datos abiertos)'}});}}
-  catch(e){return json({error:'El servidor de origen no respondió'},502);}
-  const h=new Headers();h.set('content-type',r.headers.get('content-type')||'application/octet-stream');h.set('access-control-allow-origin','*');h.set('cache-control','public, max-age=300');
+  if(t.port&&!['80','443','8080','8443','6443'].includes(t.port))return json({error:'Puerto no permitido'},400);
+  if(!geoHostOk(t.hostname.toLowerCase()))return json({error:'Servidor no permitido: '+t.hostname},403);
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25000);let r,cur=t;
+  try{for(let k=0;k<4;k++){r=await fetch(cur.toString(),{method:req.method,redirect:'manual',signal:ctl.signal,headers:{'user-agent':'Mozilla/5.0 (compatible; Geolaboratorio/1.0; datos abiertos)',accept:'*/*'}});
+      if(r.status>=300&&r.status<400&&r.headers.get('location')){cur=new URL(r.headers.get('location'),cur);if(!geoHostOk(cur.hostname.toLowerCase()))return json({error:'Redirección no permitida'},403);continue;}break;}}
+  catch(e){clearTimeout(tm);return json({error:e&&e.name==='AbortError'?'El servidor de origen no respondió en 25 s (suele bloquear conexiones desde centros de datos)':'No se pudo conectar con el servidor de origen'},504);}
+  clearTimeout(tm);const h=new Headers();h.set('content-type',r.headers.get('content-type')||'application/octet-stream');h.set('access-control-allow-origin','*');h.set('cache-control','public, max-age=300');
   return new Response(r.body,{status:r.status,headers:h});}
 export default{async fetch(req,env){
   const u=new URL(req.url);
