@@ -6,6 +6,7 @@
      ALLOWED_EMAILS     correos autorizados, separados por coma
      ANTHROPIC_API_KEY  (secreto, opcional)
      OPENAI_API_KEY     (secreto, opcional)
+     GEMINI_API_KEY     (secreto, opcional — clave de Google AI Studio)
    Sin secretos en el repositorio. */
 const DAY=86400;
 const enc=new TextEncoder();
@@ -36,12 +37,18 @@ async function login(env,req){
   return json({...await mint(env,email),email});}
 async function proxy(env,req,prov){
   const who=await check(env,req);if(!who)return json({error:{message:'Sesión no válida o vencida. Vuelve a entrar con Google.'}},401);
-  const key=prov==='anthropic'?env.ANTHROPIC_API_KEY:env.OPENAI_API_KEY;
-  if(!key)return json({error:{message:'El servidor no tiene clave de '+(prov==='anthropic'?'Anthropic':'OpenAI')}},503);
+  const key=prov==='anthropic'?env.ANTHROPIC_API_KEY:prov==='gemini'?env.GEMINI_API_KEY:env.OPENAI_API_KEY;
+  const nom=prov==='anthropic'?'Anthropic':prov==='gemini'?'Gemini':'OpenAI';
+  if(!key)return json({error:{message:'El servidor no tiene clave de '+nom}},503);
   const raw=await req.text();if(raw.length>1500000)return json({error:{message:'Solicitud demasiado grande'}},413);
   let b;try{b=JSON.parse(raw);}catch(e){return json({error:{message:'JSON no válido'}},400);}
   if(prov==='anthropic'){b.max_tokens=Math.min(+b.max_tokens||1024,8192);b.stream=false;
     const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01'},body:JSON.stringify(b)});
+    return new Response(r.body,{status:r.status,headers:{'content-type':r.headers.get('content-type')||'application/json','cache-control':'no-store'}});}
+  if(prov==='gemini'){/* Gemini por su endpoint compatible con OpenAI; solo modelos gemini-* */
+    if(typeof b.model!=='string'||!/^gemini-[a-z0-9.\-]{1,60}$/.test(b.model))b.model='gemini-3.5-flash';
+    b.max_tokens=Math.min(+b.max_tokens||1024,8192);delete b.max_completion_tokens;b.stream=false;
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(b)});
     return new Response(r.body,{status:r.status,headers:{'content-type':r.headers.get('content-type')||'application/json','cache-control':'no-store'}});}
   for(const k of['max_tokens','max_completion_tokens'])if(b[k])b[k]=Math.min(+b[k]||1024,8192);b.stream=false;
   const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(b)});
@@ -64,10 +71,10 @@ async function geo(req,u){
   return new Response(r.body,{status:r.status,headers:h});}
 export default{async fetch(req,env){
   const u=new URL(req.url);
-  if(u.pathname==='/api/config'&&req.method==='GET')return json({geolab:1,cid:env.GOOGLE_CLIENT_ID||'',ready:!!(env.GOOGLE_CLIENT_ID&&allowed(env).length),anthropic:!!env.ANTHROPIC_API_KEY,openai:!!env.OPENAI_API_KEY});
+  if(u.pathname==='/api/config'&&req.method==='GET')return json({geolab:1,cid:env.GOOGLE_CLIENT_ID||'',ready:!!(env.GOOGLE_CLIENT_ID&&allowed(env).length),anthropic:!!env.ANTHROPIC_API_KEY,openai:!!env.OPENAI_API_KEY,gemini:!!env.GEMINI_API_KEY});
   if(u.pathname==='/api/geo')return geo(req,u);
   if(u.pathname==='/api/login'&&req.method==='POST')return login(env,req);
-  const m=/^\/api\/ai\/(anthropic|openai)$/.exec(u.pathname);
+  const m=/^\/api\/ai\/(anthropic|openai|gemini)$/.exec(u.pathname);
   if(m&&req.method==='POST')return proxy(env,req,m[1]);
   if(u.pathname.startsWith('/api/'))return json({error:'No existe'},404);
   return env.ASSETS.fetch(req);}};
